@@ -118,6 +118,7 @@ const server = http.createServer((req, res) => {
     try { send(res, 500, 'error'); } catch (_) {}
   }
 });
+require('./perps').attach(server); // Kalshi perps paper desk page, see perps.js
 
 function handlePost(req, res) {
   if (!same(req.headers['x-push-secret'] || '', PUSH_SECRET)) return nf(res);
