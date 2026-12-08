@@ -57,6 +57,12 @@ body{min-height:100vh}
 .big.up{color:var(--gr);text-shadow:0 0 38px rgba(43,255,136,.7)}
 .big.dn{color:var(--rd);text-shadow:0 0 38px rgba(255,59,92,.7)}
 .pnlrow{text-shadow:0 1px 4px #000,0 0 10px #000;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-variant-numeric:tabular-nums}
+.tgt{margin:8px 0 4px;max-width:520px;text-shadow:0 1px 4px #000,0 0 10px #000}
+.tgt .tl{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+.tgt .tl b{color:var(--fg);letter-spacing:.04em;font-size:13px;font-variant-numeric:tabular-nums}
+.tgt .tb{height:8px;border:1px solid var(--line);background:rgba(2,3,9,.6);position:relative;margin:4px 0}
+.tgt .tb i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--tl),var(--cy));box-shadow:0 0 8px var(--cy);transition:width .6s}
+.tgt .ts{font-size:11px;color:var(--dim);line-height:1.5;font-variant-numeric:tabular-nums}
 .pnlrow span i{font-style:normal;color:var(--dim);font-size:10px;letter-spacing:.16em;margin-right:6px}
 .pos{color:var(--gr)} .neg{color:var(--rd)} .zero{color:var(--fg)}
 #spark{width:100%;height:84px;display:block;margin-top:12px}
@@ -143,6 +149,7 @@ body{min-height:100vh}
   <div class="age" id="age">connecting…</div>
   <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pilltxt">LIVE · PAPER</span></div>
  </div>
+ <div id="floorwarn"></div>
  <div id="warn"></div>
  <div class="hero">
   <div class="lab">Paper equity · marked to bid · live</div>
@@ -152,9 +159,10 @@ body{min-height:100vh}
    <span><i>TODAY</i><b id="pDay">—</b></span>
    <span><i>OPEN P&amp;L</i><b id="pOpen">—</b></span>
   </div>
+  <div class="tgt" id="tgt"></div>
   <canvas id="spark"></canvas>
   <div class="funnel" id="funnel"></div>
-  <div class="paper">paper money · no real orders · start $1,000</div>
+  <div class="paper" id="paperlbl">paper money · no real orders · bankroll $1,000</div>
  </div>
  <div id="brainwrap"><canvas id="brain"></canvas></div>
  <div class="side">
@@ -393,31 +401,43 @@ setInterval(drawSpark,250);
 function tts(close){ if(!close)return"—"; const s=close-(Date.now()/1000+skew); if(s<=0)return"SETTLING"; const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);
  return h?`${h}h ${String(m).padStart(2,"0")}m`:`${m}:${String(x).padStart(2,"0")}`}
 const prevPl={};
+function renderTarget(t){
+ const el=$("tgt"); if(!t||t.pnl==null){el.innerHTML="";return}
+ const pct=Math.max(0,Math.min(100,t.pnl/t.amount*100)), col=t.pnl>=0?"var(--gr)":"var(--rd)";
+ const ce=t.claimed_edge, rp=t.realized_per_contract, f=x=>(x*100).toFixed(1)+"¢";
+ const need=ce&&ce>0?Math.round(t.amount/ce):null;
+ el.innerHTML=`<div class="tl"><span>Daily target $${t.amount.toFixed(0)}</span><b style="color:${col}">${t.pnl>=0?"+":"-"}$${Math.abs(t.pnl).toFixed(2)} · ${(t.pnl/t.amount*100).toFixed(0)}%</b></div>
+ <div class="tb"><i style="width:${pct}%"></i></div>
+ <div class="ts">today ${t.contracts.toLocaleString()} contracts in ${t.trades} trades ($${t.stake.toFixed(0)} staked) · claimed edge ${ce==null?"—":f(ce)}/contract (model, unproven) · realized ${rp==null?"—":(rp>=0?"+":"")+f(rp)}/contract on ${t.closed_contracts} closed${need?` · $${t.amount.toFixed(0)} at the claimed edge needs ~${need.toLocaleString()} contracts/day (${(t.contracts/need*100).toFixed(0)}% so far)`:""}</div>`;
+}
 function render(st){
  ST=st; setEq(st.equity);
+ $("paperlbl").textContent="paper money · no real orders · bankroll $"+Math.round(st.start).toLocaleString()+(st.deposits&&st.deposits.length?" (incl. $"+Math.round(st.deposits.reduce((a,d)=>a+d.amount,0)).toLocaleString()+" paper deposit, not P&L)":"");
  const all=st.equity-st.start, day=st.sod!=null?st.equity-st.sod:null, op=st.positions.reduce((a,p)=>a+p.pnl,0);
  $("pAll").className=cls(all);$("pAll").textContent=sgn$(all)+" ("+pct(all/st.start*100)+")";
  $("pDay").className=day==null?"":cls(day);$("pDay").textContent=day==null?"—":sgn$(day);
  $("pOpen").className=cls(op);$("pOpen").textContent=st.positions.length?sgn$(op):"$0.00";
+ renderTarget(st.target);
+ $("floorwarn").innerHTML=st.floor&&st.floor.hit?`<div style="margin:8px 12px;padding:8px 12px;border:1px solid var(--rd);color:var(--rd);background:rgba(255,59,92,.12);letter-spacing:.2em;font-size:12px;text-transform:uppercase">FLOOR HIT, review · equity below $${st.floor.amount.toFixed(0)} · all new trading halted</div>`:"";
  const c=st.cycle||{}, hb=st.hb||{};
- $("funnel").innerHTML=[["Scanned",c.scanned],["Edge≥4¢",c.candidates],["Reviewed",c.checked],["Killed",c.killed],["Traded",c.traded],["Cycle",hb.cycle?"#"+hb.cycle:"—"]]
+ $("funnel").innerHTML=[["Scanned",c.scanned],["Edge ≥ min",c.candidates],["Reviewed",c.checked],["Killed",c.killed],["Traded",c.traded],["Cycle",hb.cycle?"#"+hb.cycle:"—"]]
   .map(([k,v])=>`<div><b>${v==null?"—":typeof v==="number"?v.toLocaleString():v}</b><s>${k}</s></div>`).join("");
  callouts.SCANNER.sub=c.scanned!=null?c.scanned.toLocaleString()+" MKTS/MIN":"";
  callouts.PRICER.sub=c.scanned!=null?c.scanned.toLocaleString()+" PRICED":"";
- callouts.RANKER.sub=c.candidates!=null?c.candidates+" EDGE≥4¢":"";
+ callouts.RANKER.sub=c.candidates!=null?c.candidates+" W/ EDGE":"";
  callouts.SKEPTIC.sub=st.kills_today.toLocaleString()+" KILLS TODAY";
- callouts.RISK.sub=st.positions.length+"/5 OPEN";
+ callouts.RISK.sub=st.positions.length+"/"+(st.max_positions||40)+" OPEN";
  callouts.EXECUTOR.sub=st.trades_today+" TRADES TODAY";
  callouts.LOGGER.sub=st.decisions_today.toLocaleString()+" LOGGED";
  // positions
  for(const n of nodes)n.open=false;
  for(const p of st.positions){const n=nodeFor({tk:p.tk,g:p.g,lbl:p.lbl});if(n)n.open=true}
- $("posn").textContent=st.positions.length+" / 5";
+ $("posn").textContent=st.positions.length+" / "+(st.max_positions||40)+" · $"+(st.open_stake||0).toFixed(0)+" at risk ("+(st.equity?((st.open_stake||0)/st.equity*100).toFixed(0):"0")+"%)";
  $("positions").innerHTML=st.positions.length?st.positions.map(p=>{
   const bid=p.bid==null?"no bid":(p.bid*100).toFixed(0)+"¢";
   const col=p.pnl>=0?"var(--gr)":"var(--rd)";
   const fill=(p.bid||0)*100, model=(p.model||0)*100;
-  return `<div class="card ${p.pnl<0?"l":""}"><div class="r1"><div class="tk">${p.g} ${p.lbl}<em style="color:${col}">${p.side.toUpperCase()} ×${p.n}</em></div>
+  return `<div class="card ${p.pnl<0?"l":""}"><div class="r1"><div class="tk">${p.g} ${p.lbl}<em style="color:${col}">${p.side.toUpperCase()} ×${p.n}</em><em style="color:var(--fg)">$${p.cost.toFixed(2)} stake${st.equity?" · "+(p.cost/st.equity*100).toFixed(1)+"%":""}${p.strat?" · "+p.strat.replace(/_/g," "):""}</em></div>
   <div class="pl" id="pl${p.id}" style="color:${col}">${sgn$(p.pnl)}</div></div>
   <div class="grid"><div><s>bid now</s>${bid}</div><div><s>entry</s>${(p.entry*100).toFixed(0)}¢</div><div><s>edge</s>${(p.edge*100).toFixed(1)}¢</div><div><s>settles</s><span data-close="${p.close||""}">${tts(p.close)}</span></div></div>
   <div class="bar"><div class="f" style="width:${fill}%"></div><div class="m" title="entry" style="left:${p.entry*100}%;background:#fff"></div><div class="m" title="model" style="left:${model}%;background:var(--vi)"></div></div>
@@ -425,7 +445,7 @@ function render(st){
   :`<div class="empty">No open positions right now.<br>The skeptic is killing every setup that fails a check. Doing nothing is a valid result.</div>`;
  for(const p of st.positions){const e=$("pl"+p.id); if(prevPl[p.id]!=null&&Math.abs(prevPl[p.id]-p.pnl)>.004&&e){e.classList.add("fl");setTimeout(()=>e.classList.remove("fl"),500)} prevPl[p.id]=p.pnl}
  $("realized").textContent="realized "+sgn$(st.realized);
- $("closed").innerHTML=st.closed.length?st.closed.map(p=>`<div class="cl"><span>${p.et} ${p.g} ${p.lbl} ${p.side.toUpperCase()}×${p.n} <span style="color:var(--dim)">${p.type||""}</span></span><b class="${cls(p.pnl)}">${sgn$(p.pnl)}</b></div>`).join(""):`<div class="empty">Nothing settled yet.</div>`;
+ $("closed").innerHTML=st.closed.length?st.closed.map(p=>`<div class="cl"><span>${p.et} ${p.g} ${p.lbl} ${p.side.toUpperCase()}×${p.n}${p.cost!=null?" · $"+p.cost.toFixed(2)+" stake":""} <span style="color:var(--dim)">${p.type||""}</span></span><b class="${cls(p.pnl)}">${sgn$(p.pnl)}</b></div>`).join(""):`<div class="empty">Nothing settled yet.</div>`;
  const mx=Math.max(1,...st.top_kills.map(k=>k[1]));
  $("killsToday").textContent=st.kills_today.toLocaleString()+" kills today";
  $("kills").innerHTML=st.top_kills.map(([k,n])=>`<div class="kb"><span>${k.replace(/_/g," ")}</span><span class="b"><i style="width:${n/mx*100}%"></i></span><span>${n}</span></div>`).join("")||`<div class="empty">no kills yet</div>`;
