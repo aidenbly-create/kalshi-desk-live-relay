@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#080a10">
+<title>0DTE Options Desk · Paper</title>
+<style>
+:root{--bg:#080a10;--card:#10141f;--line:#1d2535;--tx:#eaeef7;--mut:#8b95aa;--g:#27d98f;--r:#ff5a6e;--y:#ffcc5c;--b:#62adff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;padding:env(safe-area-inset-top) 12px 40px;max-width:640px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 2px 6px}
+.brand{font-weight:800;letter-spacing:.08em;font-size:13px}.brand span{color:var(--y);margin-left:6px;border:1px solid var(--y);border-radius:6px;padding:1px 6px;font-size:11px}
+.live{font-size:12px;color:var(--mut)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-right:6px;box-shadow:0 0 8px var(--g)}
+.dot.stale{background:var(--r);box-shadow:0 0 8px var(--r)}
+.mkt{border-radius:12px;padding:9px 12px;margin:6px 0 10px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;border:1px solid var(--line)}
+.mkt.open{background:rgba(39,217,143,.1);border-color:rgba(39,217,143,.5);color:var(--g)}.mkt.closed{background:#0d111b;color:var(--mut)}
+.hero{background:linear-gradient(160deg,#131b2d,#0b0f19);border:1px solid var(--line);border-radius:18px;padding:16px}
+.eq{font-size:40px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pill{background:#0a0e17;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.pill b{display:block;font-size:11px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.g{color:var(--g)}.r{color:var(--r)}.m{color:var(--mut)}
+svg{width:100%;height:70px;margin-top:10px;display:block}
+h2{font-size:12px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;margin:20px 2px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.ph{display:flex;justify-content:space-between;align-items:baseline}
+.k{font-weight:800;font-size:17px}.tag{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px}
+.C{background:rgba(39,217,143,.15);color:var(--g)}.P{background:rgba(255,90,110,.15);color:var(--r)}
+.up{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:var(--mut);margin-top:4px;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:8px;border-radius:4px;margin:10px 0 4px;background:linear-gradient(90deg,rgba(255,90,110,.55),#2a3346 45%,rgba(39,217,143,.55))}
+.bar i{position:absolute;top:-3px;width:3px;height:14px;background:#fff;border-radius:2px;transform:translateX(-1px)}
+.bar u{position:absolute;top:-2px;width:1px;height:12px;background:var(--mut)}
+.lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+.t{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.t .sub{margin:0}.empty{color:var(--mut);font-size:13px;padding:10px 2px}
+.feed div{font-size:12px;color:var(--mut);padding:5px 2px;border-bottom:1px solid #121826}.feed b{color:var(--tx)}
+.halt{background:rgba(255,90,110,.12);border:1px solid var(--r);color:#ffb3bd;border-radius:12px;padding:10px;margin:10px 0;font-size:13px;display:none}
+.foot{color:var(--mut);font-size:11px;margin-top:18px;line-height:1.55}
+</style></head><body>
+<div class="top"><div class="brand">0DTE OPTIONS DESK<span>PAPER</span></div><div class="live"><i class="dot" id="dot"></i><span id="age">connecting…</span></div></div>
+<div class="mkt closed" id="mkt"><span id="mk1">—</span><span id="mk2"></span></div>
+<div class="hero">
+  <div class="m" style="font-size:12px">Equity · SPY &amp; QQQ same-day options</div>
+  <div class="eq" id="eq">—</div>
+  <div class="row">
+    <div class="pill"><b>Today</b><span id="today">—</span></div>
+    <div class="pill"><b>Total</b><span id="total">—</span></div>
+    <div class="pill"><b>Win rate today</b><span id="wrt">—</span></div>
+    <div class="pill"><b>Win rate all</b><span id="wr">—</span></div>
+    <div class="pill"><b>Trades today</b><span id="nt">—</span></div>
+    <div class="pill"><b>Deployed</b><span id="dep">—</span></div>
+  </div>
+  <svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+</div>
+<div class="halt" id="halt"></div>
+<h2>Open positions <span id="nopen"></span></h2><div id="open"></div>
+<h2>Closed trades</h2><div id="closed"></div>
+<h2>Desk feed</h2><div class="feed" id="feed"></div>
+<div class="foot" id="foot"></div>
+<script>
+const $=id=>document.getElementById(id);
+const usd=(x,s)=>x==null?'—':(s&&x>0?'+':'')+(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls=x=>x>0?'g':x<0?'r':'m';
+const tm=ts=>new Date(ts*1000).toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
+const dur=s=>{s=Math.max(0,Math.round(s));return s<60?s+'s':s<3600?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ctr=p=>`${esc(p.sym)} ${(+p.strike).toFixed(p.strike%1?1:0)}${p.right}`;
+let last=null,lastOk=0;
+function render(s){
+  if(!s||!s.ts)return; last=s;
+  const mo=s.market==='OPEN'||String(s.market).startsWith('CLOSING');
+  $('mkt').className='mkt '+(mo?'open':'closed'); $('mk1').textContent=mo?'● MARKET '+s.market:'Market '+s.market+' · desk idle';
+  $('mk2').textContent=!mo&&s.next_open?'opens '+new Date(s.next_open*1000).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'})+' ET · in '+dur(s.next_open-Date.now()/1000):'flat by 3:50 PM ET';
+  $('eq').textContent=usd(s.equity);
+  $('today').innerHTML=`<span class="${cls(s.today_pnl)}">${usd(s.today_pnl,1)}</span>`;
+  $('total').innerHTML=`<span class="${cls(s.total_pnl)}">${usd(s.total_pnl,1)}</span>`;
+  const a=s.all||{},d=s.today||{};
+  $('wr').textContent=a.n?`${a.win_rate}% (${a.wins}/${a.n})`:'—'; $('wrt').textContent=d.n?`${d.win_rate}% (${d.wins}/${d.n})`:'—';
+  $('nt').textContent=d.n||0; $('dep').textContent=`${usd(s.deployed)} / ${usd(s.deployed_cap)}`;
+  const h=$('halt'); if(s.halt){h.style.display='block';h.textContent='⏸ '+s.halt}else h.style.display='none';
+  const e=(s.eq_series||[]).map(p=>p[1]); const base=s.day_start||s.start_equity;
+  if(e.length>1){const lo=Math.min(...e,base),hi=Math.max(...e,base),k=hi-lo||1;
+    const pts=e.map((v,i)=>`${(i/(e.length-1)*300).toFixed(1)},${(66-(v-lo)/k*62).toFixed(1)}`).join(' ');const by=(66-(base-lo)/k*62).toFixed(1);
+    $('spark').innerHTML=`<line x1="0" x2="300" y1="${by}" y2="${by}" stroke="#2a3346" stroke-dasharray="3 3"/><polyline fill="none" stroke="${e[e.length-1]>=base?'#27d98f':'#ff5a6e'}" stroke-width="2" points="${pts}"/>`}
+  else $('spark').innerHTML='';
+  const now=Date.now()/1000;
+  $('nopen').textContent=s.open.length?`(${s.open.length})`:'';
+  $('open').innerHTML=s.open.length?s.open.map(p=>{
+    const lo=p.sl,hi=p.tp,span=hi-lo||1,pos=Math.max(0,Math.min(100,(p.bid-lo)/span*100)),ent=(p.entry-lo)/span*100;
+    return `<div class="card"><div class="ph"><div><span class="k">${ctr(p)}</span><span class="tag ${p.right}">${p.right==='C'?'CALL':'PUT'} ×${p.qty}</span></div><div class="up ${cls(p.upnl)}">${usd(p.upnl,1)}</div></div>
+    <div class="sub">in ${p.entry.toFixed(2)} → bid ${p.bid.toFixed(2)} · cost ${usd(p.cost)} · ${esc(p.sym)} ${p.spot?p.spot.toFixed(2):'—'} (in ${p.entry_spot.toFixed(2)})</div>
+    <div class="bar"><u style="left:${ent}%"></u><i style="left:${pos}%"></i></div>
+    <div class="lbl"><span>SL ${p.sl.toFixed(2)} (${usd((p.sl-p.entry)*100*p.qty,1)})</span><span>TP ${p.tp.toFixed(2)} (${usd((p.tp-p.entry)*100*p.qty,1)})</span></div>
+    <div class="sub">${esc(p.signal)} · score ${p.score} · opened ${tm(p.entry_ts)} · time exit in ${dur(p.deadline-now)}</div></div>`}).join(''):'<div class="empty">No open positions.</div>';
+  $('closed').innerHTML=s.closed.length?s.closed.map(x=>`<div class="t"><div><b>${ctr(x)}</b> ×${x.qty} <span class="m">${esc(x.reason)}</span><div class="sub">${x.entry.toFixed(2)} → ${x.exit.toFixed(2)} · ${usd(x.cost)} · ${tm(x.entry_ts)}–${tm(x.exit_ts)} · ${esc(x.signal)}</div></div><div class="${cls(x.pnl)}" style="font-weight:800">${usd(x.pnl,1)}</div></div>`).join(''):'<div class="empty">No closed trades yet.</div>';
+  $('feed').innerHTML=(s.feed||[]).map(f=>`<div><b>${tm(f[0])}</b> ${esc(f[1])}</div>`).join('')||'<div>Waiting for the open.</div>';
+  const D=s.data||{},c=s.config||{};
+  const u=Object.entries(D.under||{}).map(([k,v])=>`${k} ${v.price} (${v.age}s old)`).join(' · ');
+  const ch=Object.entries(D.chain||{}).map(([k,v])=>`${k} ${v.expiry} chain ${v.age}s old${v.lag_min!=null?', quotes ≈'+v.lag_min+' min behind':''}`).join(' · ');
+  const er=Object.values(D.errors||{}); 
+  $('foot').innerHTML=`Paper money only, no real orders. Fills: buy at ask, sell at bid, $0 commission + $0.03/contract/side fees, 100× multiplier.<br>
+  Data: ${esc(D.source||'')}. ${esc(u)}${ch?'<br>'+esc(ch):''}${er.length?'<br><span class="r">'+esc(er.join(' · '))+'</span>':''}<br>
+  Rules: stake $${c.min_stake}+ (${Object.values(c.stakes||{}).map(v=>'$'+v).join('/')} by signal), TP +${Math.round(c.tp*100)}% / SL −${Math.round(c.sl*100)}% on premium, ${c.hold} min max hold, ≤${c.max_pos} open, ≤${Math.round(c.max_dep*100)}% deployed, daily stop ${Math.round(c.daily_stop*100)}%, floor $${c.floor}. Hours 9:36 AM–3:40 PM entries, flat 3:50 PM ET.`;
+}
+function tick(){
+  const age=last?Date.now()/1000-last.ts:1e9; $('dot').className='dot'+(age>30?' stale':'');
+  $('age').textContent=last?(age<60?'live · '+Math.round(age)+'s':'stale · '+dur(age)):'connecting…';
+}
+async function poll(){
+  if(document.hidden)return;
+  try{const r=await fetch('state',{cache:'no-store'}); if(r.ok){render(await r.json()); lastOk=Date.now()}}catch(_){}
+}
+poll(); setInterval(poll,4000); setInterval(tick,1000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+</script></body></html>
