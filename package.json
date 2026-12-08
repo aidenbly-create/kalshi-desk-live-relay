@@ -1,0 +1,9 @@
+{
+  "name": "kalshi-desk-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only relay for the Kalshi PAPER desk dashboard: accepts authenticated pushes, fans out to viewers over WebSocket.",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "8.18.3" }
+}

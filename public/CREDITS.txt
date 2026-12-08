@@ -1,0 +1,3 @@
+hudf-bg.webp: Hubble Ultra Deep Field (heic0611b), downscaled to 2600px WebP.
+Credit: NASA, ESA, S. Beckwith (STScI) and the HUDF Team. License: CC BY 4.0 (esahubble.org).
+Source: https://esahubble.org/images/heic0611b/

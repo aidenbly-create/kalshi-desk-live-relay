@@ -1,0 +1,15 @@
+# Optional Render Blueprint (the deploy script uses the API directly; this is here for manual "New > Blueprint").
+services:
+  - type: web
+    name: kalshi-desk-live
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: PUSH_SECRET
+        generateValue: true
+      - key: VIEW_TOKEN
+        generateValue: true

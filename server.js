@@ -1,0 +1,194 @@
+'use strict';
+// Relay for the Kalshi PAPER desk dashboard. No trading, no Kalshi access, no secrets in the repo.
+//   PUSH_SECRET  (env) required: shared secret the box sends in the `x-push-secret` header
+//   VIEW_TOKEN   (env) required: long random string; the viewing page lives at /d/<VIEW_TOKEN>/
+// Routes (everything else is 404):
+//   GET  /healthz                   -> "ok" (for the host's health check)
+//   GET  /d/<token>/  /bg.webp  /state   viewing page, backdrop, JSON snapshot (polling fallback)
+//   WS   /d/<token>/ws              viewers (receive only)
+//   WS   /push  (x-push-secret)     the box's pusher
+//   POST /push  (x-push-secret)     HTTP fallback for the pusher: JSON array of {e,d} messages
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { WebSocketServer } = require('ws');
+
+const PORT = Number(process.env.PORT || 10000);
+const PUSH_SECRET = process.env.PUSH_SECRET || '';
+const VIEW_TOKEN = process.env.VIEW_TOKEN || '';
+if (PUSH_SECRET.length < 24 || VIEW_TOKEN.length < 24) {
+  console.error('PUSH_SECRET and VIEW_TOKEN must be set (>= 24 chars each)');
+  process.exit(1);
+}
+const MAX_VIEWERS = 20;
+// Render's free tier includes only 5 GB/month of outbound bandwidth; once spent, free services are suspended.
+// Count what we send to viewers (uncompressed = conservative) and stop streaming at MAX_EGRESS_MB per UTC month.
+const MAX_EGRESS_MB = Number(process.env.MAX_EGRESS_MB || 4000);
+const VIEWER_MAX_AGE_MS = Number(process.env.VIEWER_MAX_AGE_MS || 4 * 3600 * 1000); // forgotten tabs get paused
+const egress = { month: '', bytes: 0 };
+function addEgress(n) {
+  const m = new Date().toISOString().slice(0, 7);
+  if (egress.month !== m) { egress.month = m; egress.bytes = 0; }
+  egress.bytes += n;
+}
+const overBudget = () => { addEgress(0); return egress.bytes > MAX_EGRESS_MB * 1e6; };
+const PUB = path.join(__dirname, 'public');
+const INDEX = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8').replace('<head>', '<head><script>window.RELAY=1</script>');
+const BG = fs.readFileSync(path.join(PUB, 'bg.webp'));
+const log = (m) => console.log(new Date().toISOString() + ' ' + m);
+const same = (a, b) => {
+  const A = Buffer.from(String(a)), B = Buffer.from(String(b));
+  return A.length === B.length && crypto.timingSafeEqual(A, B);
+};
+
+// ---- state (memory only; the pusher re-sends `init` whenever the relay is empty or restarted)
+const cache = { groups: [], decisions: [], eq_series: [], state: null };
+let lastPush = 0;
+let pusher = null;
+const viewers = new Set();
+const snapshot = () => ({
+  groups: cache.groups, decisions: cache.decisions, eq_series: cache.eq_series, state: cache.state,
+  relay_age: lastPush ? (Date.now() - lastPush) / 1000 : 1e9, relay_now: Date.now() / 1000,
+});
+
+function broadcast(msg) {
+  const s = JSON.stringify(msg);
+  if (overBudget()) {
+    for (const v of viewers) { try { v.send(JSON.stringify({ e: 'budget' })); v.close(4002, 'budget'); } catch (_) {} }
+    return;
+  }
+  for (const v of viewers) {
+    if (v.readyState === 1 && v.bufferedAmount < 1 << 20) { v.send(s); addEgress(s.length); }
+  }
+}
+
+function ingest(m) {
+  if (!m || typeof m.e !== 'string') return;
+  lastPush = Date.now();
+  if (m.e === 'init' && m.d && typeof m.d === 'object') {
+    cache.groups = Array.isArray(m.d.groups) ? m.d.groups : [];
+    cache.decisions = Array.isArray(m.d.decisions) ? m.d.decisions.slice(-160) : [];
+    cache.eq_series = Array.isArray(m.d.eq_series) ? m.d.eq_series : [];
+    cache.state = m.d.state || null;
+    broadcast({ e: 'init', d: snapshot() });
+  } else if (m.e === 'state' && m.d && typeof m.d === 'object') {
+    cache.state = m.d;
+    if (Array.isArray(m.d.eq_full)) cache.eq_series = m.d.eq_full;
+    broadcast({ e: 'state', d: m.d });
+  } else if (m.e === 'decisions' && Array.isArray(m.d)) {
+    cache.decisions = cache.decisions.concat(m.d).slice(-160);
+    broadcast({ e: 'decisions', d: m.d });
+  }
+}
+
+// ---- HTTP
+function send(res, code, body, type, extra) {
+  const b = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  res.writeHead(code, Object.assign({
+    'Content-Type': type || 'text/plain; charset=utf-8', 'Content-Length': b.length,
+    'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+  }, extra || {}));
+  res.end(req_isHead(res) ? undefined : b);
+}
+const req_isHead = (res) => res.req && res.req.method === 'HEAD';
+const nf = (res) => send(res, 404, 'not found');
+const BASE = '/d/' + VIEW_TOKEN;
+
+const server = http.createServer((req, res) => {
+  try {
+    const p = req.url.split('?')[0];
+    if (req.method === 'POST' && p === '/push') return handlePost(req, res);
+    if (req.method !== 'GET' && req.method !== 'HEAD') return nf(res);
+    if (p === '/healthz') return send(res, 200, 'ok');
+    if (p === BASE) return send(res, 301, '', 'text/plain', { Location: BASE + '/' });
+    if (p === BASE + '/') return addEgress(INDEX.length), send(res, 200, INDEX, 'text/html; charset=utf-8');
+    if (p === BASE + '/bg.webp') return addEgress(BG.length), send(res, 200, BG, 'image/webp', { 'Cache-Control': 'private, max-age=86400' });
+    if (p === BASE + '/relay') return send(res, 200, JSON.stringify({ viewers: viewers.size, pusher: !!pusher, last_push_age_s: lastPush ? (Date.now() - lastPush) / 1000 : null, egress_mb_month: +(egress.bytes / 1e6).toFixed(1), budget_mb: MAX_EGRESS_MB, month: egress.month }), 'application/json');
+    if (p === BASE + '/state') {
+      const s = snapshot();
+      return send(res, 200, JSON.stringify(Object.assign({}, s.state || {}, {
+        groups: s.groups, decisions: s.decisions, eq_series: s.eq_series, relay_age: s.relay_age, relay_now: s.relay_now,
+      })), 'application/json');
+    }
+    return nf(res);
+  } catch (e) {
+    log('http error ' + e.message);
+    try { send(res, 500, 'error'); } catch (_) {}
+  }
+});
+
+function handlePost(req, res) {
+  if (!same(req.headers['x-push-secret'] || '', PUSH_SECRET)) return nf(res);
+  const chunks = [];
+  let n = 0;
+  req.on('data', (c) => {
+    n += c.length;
+    if (n > 2 << 20) { req.destroy(); return; }
+    chunks.push(c);
+  });
+  req.on('end', () => {
+    try {
+      const arr = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      for (const m of Array.isArray(arr) ? arr : [arr]) ingest(m);
+      send(res, 200, JSON.stringify({ ok: true, needInit: !cache.state }), 'application/json');
+    } catch (e) {
+      send(res, 400, 'bad json');
+    }
+  });
+}
+
+// ---- WebSocket
+const wssViewer = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: { threshold: 512 } });
+const wssPush = new WebSocketServer({ noServer: true, maxPayload: 2 << 20, perMessageDeflate: true });
+
+server.on('upgrade', (req, socket, head) => {
+  const p = req.url.split('?')[0];
+  socket.on('error', () => {});
+  if (p === '/push') {
+    if (!same(req.headers['x-push-secret'] || '', PUSH_SECRET)) return socket.destroy();
+    return wssPush.handleUpgrade(req, socket, head, (ws) => {
+      if (pusher && pusher.readyState === 1) pusher.close(4000, 'replaced');
+      pusher = ws; ws.isAlive = true;
+      log('pusher connected');
+      ws.send(JSON.stringify({ e: 'hello', needInit: true }));
+      ws.on('pong', () => { ws.isAlive = true; });
+      ws.on('message', (data) => {
+        ws.isAlive = true;
+        try { ingest(JSON.parse(data.toString())); } catch (_) {}
+      });
+      ws.on('close', () => { if (pusher === ws) pusher = null; log('pusher disconnected'); });
+      ws.on('error', () => {});
+    });
+  }
+  if (p === BASE + '/ws') {
+    if (viewers.size >= MAX_VIEWERS || overBudget()) return socket.destroy();
+    return wssViewer.handleUpgrade(req, socket, head, (ws) => {
+      ws.isAlive = true; viewers.add(ws); ws.born = Date.now();
+      ws.on('pong', () => { ws.isAlive = true; });
+      ws.on('close', () => viewers.delete(ws));
+      ws.on('error', () => {});
+      ws.on('message', () => {});
+      const first = JSON.stringify(cache.state ? { e: 'init', d: snapshot() } : { e: 'wait' });
+      ws.send(first); addEgress(first.length);
+    });
+  }
+  socket.destroy();
+});
+
+setInterval(() => {
+  for (const v of viewers) if (Date.now() - v.born > VIEWER_MAX_AGE_MS) { try { v.send(JSON.stringify({ e: 'paused' })); v.close(4001, 'idle'); } catch (_) {} }
+  for (const set of [viewers, pusher ? [pusher] : []]) {
+    for (const ws of set) {
+      if (!ws.isAlive) { ws.terminate(); continue; }
+      ws.isAlive = false;
+      try { ws.ping(); } catch (_) {}
+    }
+  }
+}, 25000);
+
+process.on('uncaughtException', (e) => log('uncaught ' + (e && e.stack || e)));
+process.on('unhandledRejection', (e) => log('unhandled ' + e));
+process.on('SIGTERM', () => { log('SIGTERM'); server.close(); setTimeout(() => process.exit(0), 500); });
+server.listen(PORT, '0.0.0.0', () => log('relay listening on ' + PORT));
