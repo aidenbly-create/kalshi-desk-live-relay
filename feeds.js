@@ -3,11 +3,11 @@
 // Self-contained like perps.js/options.js: wraps the request listener; unmatched requests fall through.
 //   POST /push-<name>   (x-push-secret)   one JSON snapshot from the box
 //   GET  /d/<VIEW_TOKEN>/<name>/state     latest snapshot ({} until the first push)
-// Feeds: r3 (Daily Edge Book), finance (AJ Finances desk snapshot), ss (strategy-search book), trades (merged trade ledger for the Live Trades feed).
+// Feeds: r3 (Daily Edge Book), personal (ARES training/schedule plan), finance (AJ Finances desk snapshot), ss (strategy-search book), trades (merged trade ledger for the Live Trades feed).
 // To add a feed: append its name to FEEDS below, push to /push-<name>, GET <name>/state.
 const zlib = require('zlib');
 const crypto = require('crypto');
-const FEEDS = ['r3', 'ss', 'trades', 'team', 'master', 'tournament', 'desk300', 'voice', 'powell', 'tour', 'finance'];
+const FEEDS = ['r3', 'ss', 'trades', 'team', 'master', 'tournament', 'desk300', 'voice', 'powell', 'tour', 'finance', 'personal'];
 const MAX_MB = Number(process.env.FEEDS_MAX_EGRESS_MB || 5000);
 function attach(server) {
   const SECRET = process.env.PUSH_SECRET || '', ROOT = '/d/' + (process.env.VIEW_TOKEN || '');

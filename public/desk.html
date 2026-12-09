@@ -543,7 +543,23 @@ body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;paddin
 #jvdesk .fbar{position:relative;height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:visible}#jvdesk .fbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b99a5a,#e9cf8f)}
 #jvdesk .fbar.big{height:9px;margin:2px 0 10px}#jvdesk .fbar u{position:absolute;top:-4px;width:2px;height:17px;background:#f4f4f4;opacity:.85;text-decoration:none}
 #jvdesk .jnote .txt{font-size:13px;color:#e4dfd3;font-weight:500;line-height:1.6;font-style:italic}
-@media (max-width:760px){#jvdesk .g2{grid-template-columns:1fr}#jvdesk .frow{grid-template-columns:92px 1fr 70px}}
+#jvdesk .tlx{position:relative}#jvdesk .tl1{display:grid;grid-template-columns:104px 14px 1fr;gap:10px;align-items:start;padding:8px 0;color:#9a9a9a}
+#jvdesk .tl1 .tt{font:800 10.5px Manrope,sans-serif;letter-spacing:.04em;color:#cfcfcf;font-variant-numeric:tabular-nums;padding-top:1px}
+#jvdesk .tl1 i{display:block;width:9px;height:9px;border-radius:50%;border:2px solid #6a6a6a;margin:3px 0 0 2px;position:relative}
+#jvdesk .tl1 i:after{content:"";position:absolute;left:2px;top:11px;width:1px;height:calc(100% + 30px);background:rgba(255,255,255,.12)}#jvdesk .tl1:last-child i:after{display:none}
+#jvdesk .tl1 b{font-size:12px;font-weight:700;color:#d8d8d8;line-height:1.45}#jvdesk .tl1 em{font-style:normal;color:#777;margin-left:8px;font-size:10.5px;font-weight:600}
+#jvdesk .tl1 u{text-decoration:none;margin-left:10px;font:800 7.5px Manrope,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#050505;background:#e3d3bd;border-radius:99px;padding:2px 8px}
+#jvdesk .tl1.done{opacity:.45}#jvdesk .tl1.done i{background:#6a6a6a}
+#jvdesk .tl1.now i{border-color:#f4efe6;background:#f4efe6;box-shadow:0 0 10px rgba(244,239,230,.55)}#jvdesk .tl1.now b{color:#fff}#jvdesk .tl1.now .tt{color:#fff}
+#jvdesk .tl1.next i{border-color:#e3d3bd}#jvdesk .tl1.next b{color:#f2ece0}
+#jvdesk .wkx{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+#jvdesk .wd{border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:9px 9px 8px;background:#040404;min-height:112px}
+#jvdesk .wd b{font:800 10px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#d4d4d4}#jvdesk .wd span{margin-left:6px;font:700 9.5px Manrope,sans-serif;color:#777}
+#jvdesk .wd div{margin-top:6px;font-size:10.5px;font-weight:700;color:#bcbcbc;line-height:1.35}#jvdesk .wd em{display:block;margin-top:6px;font-style:normal;font:700 9.5px Manrope,sans-serif;color:#7c7c7c}
+#jvdesk .wd.done{opacity:.5}#jvdesk .wd.today{border:2px solid #e3d3bd;box-shadow:0 0 14px rgba(227,211,189,.18);background:#070706}#jvdesk .wd.today b{color:#fff}
+#jvdesk .list .li span.wr{white-space:normal}
+@media (max-width:760px){#jvdesk .g2{grid-template-columns:minmax(0,1fr)}#jvdesk .frow{grid-template-columns:92px 1fr 70px}}
+@media (max-width:760px){#jvdesk .wkx{display:flex;overflow-x:auto;gap:8px;padding-bottom:4px}#jvdesk .wd{min-width:118px;flex:0 0 118px}#jvdesk .tl1{grid-template-columns:84px 14px 1fr}}
 #jvdesk svg.eq{width:100%;height:120px;display:block}
 #jvdesk .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 #jvdesk .mini .card{cursor:pointer}#jvdesk .mini .card:hover{border-color:rgba(255,255,255,.26)}
@@ -2037,9 +2053,9 @@ const figTex=(()=>{const c=document.createElement('canvas');c.width=96;c.height=
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
 const shTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=32;const x=c.getContext('2d');x.translate(64,16);x.scale(1,.25);const g=x.createRadialGradient(0,0,0,0,0,64);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(.6,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(-64,-64,128,128);return new THREE.CanvasTexture(c)})();
 const ringTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=5;x.beginPath();x.arc(64,64,52,0,6.2832);x.stroke();return new THREE.CanvasTexture(c)})();
-const D=Object.assign({},(window.JVD&&window.JVD.DESKS)||{},{f:{name:'Finances',sub:'your money · checking · spending · subscriptions',acc:'#e9cf8f'}});
-const NM={p:'Kalshi Perps',b:'Edge Book',f:'Finances',s:'Strategy Book',x:'Bot Team',m:'Master Bot',t:'Tournament',d:'Desk300',w:'Powell 10am'};
-const ORDER=['m','p','d','trades','t','b','f','x','s','w'];   // 'n' NAM Momentum cut and 'f' Finances added 2026-12-09
+const D=Object.assign({},(window.JVD&&window.JVD.DESKS)||{},{f:{name:'Finances',sub:'your money · checking · spending · subscriptions',acc:'#e9cf8f'},me:{name:'Personal',sub:'your own life · schedule · training · goals',acc:'#e3d3bd'}});
+const NM={p:'Kalshi Perps',b:'Edge Book',f:'Finances',me:'Personal',s:'Strategy Book',x:'Bot Team',m:'Master Bot',t:'Tournament',d:'Desk300',w:'Powell 10am'};
+const ORDER=['m','p','d','trades','t','b','f','me','x','s','w'];   // 'n' NAM Momentum cut and 'f' Finances added 2026-12-09
 const CPITCH=MOB?.075:.066,CAMY=1.9;
 const SLOTS=[[-34,-6],[-20,8],[-8,-14],[14,4],[28,-10],[40,10],[-46,12],[-26,-26],[6,-30],[22,-30],[46,-18],[-2,14]];
 const COLOR_PILLAR={m:1,p:1};
@@ -2072,8 +2088,18 @@ const cl=v=>v>.005?'g':v<-.005?'r':'';const esc=s=>String(s==null?'':s).replace(
 const FIN={doc:null,age:1e9};
 JV.fetchFinance=function(){return fetch('finance/state',{cache:'no-store'}).then(r=>{FIN.age=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(d=>{if(d&&d.balances)FIN.doc=d;return d}).catch(()=>null)};
 JV.fetchFinance();setInterval(JV.fetchFinance,60000);
+const PER={doc:null,age:1e9};
+JV.fetchPersonal=function(){return fetch('personal/state',{cache:'no-store'}).then(r=>{PER.age=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(d=>{if(d&&(d.today||d.week))PER.doc=d;return d}).catch(()=>null)};
+JV.fetchPersonal();setInterval(JV.fetchPersonal,60000);
+function nyNow(){try{const f=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};for(const p of f)o[p.type]=p.value;return{iso:o.year+'-'+o.month+'-'+o.day,min:(+o.hour)*60+(+o.minute)}}catch(e){const d=new Date();return{iso:d.toISOString().slice(0,10),min:d.getHours()*60+d.getMinutes()}}}
+const fmtMin=m=>{const h=Math.floor(m/60),mm=m%60;return(h%12||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
+function perState(){const d=PER.doc,t=d&&d.today;if(!t)return null;const now=nyNow(),live=!t.date||t.date===now.iso;const bl=(t.schedule||[]).map(b=>({...b}));let cur=null,nxt=null;
+ if(live){for(const b of bl){if(b.start==null){b.st='';continue}if(now.min>=(b.end!=null?b.end:b.start+60)){b.st='done'}else if(now.min>=b.start){b.st='now';if(!cur)cur=b}else{b.st='later';if(!nxt){nxt=b;b.st='next'}}}}
+ return{d,t,now,live,bl,cur,nxt}}
+function perAge(d){const t=d&&(d.built_at?d.built_at*1000:0),u=d&&d.today&&Date.parse(d.today.updated);const ts=u||t;if(!ts)return'';const m=(Date.now()-ts)/6e4;return m<2?'updated just now':m<90?'updated '+Math.round(m)+' min ago':m<2160?'updated '+Math.round(m/60)+'h ago':'updated '+Math.round(m/1440)+' days ago'}
 function info(n){const S=window.JVS;if(!S)return null;const M=S.M||{};
  if(n.k==='f'){const d=FIN.doc;if(!d)return{big:null,rows:[],sub:'connecting',bl:'checking balance',plain:1,lbl:'Balance'};const t=d.month_to_date||{};return{big:d.balances.current,bl:'checking balance',plain:1,lbl:'Balance',rows:[['In this month',usd(t.money_in)],['Out this month',usd(t.money_out)]],sub:'Square · read-only'}}
+ if(n.k==='me'){const P=perState();if(!P)return{btxt:'—',rows:[],sub:'connecting',lbl:'Today'};const b=P.cur||P.nxt;return{btxt:b?(P.cur?'Now · ':'Next · ')+fmtMin(b.start):(P.live?'Done for today':'—'),lbl:'Today',rows:[['Focus',(P.t.workout&&P.t.workout.name)||P.t.focus||'—'],['Blocks',String(P.bl.length)]],sub:'ARES plan'}}
  if(n.k==='overview')return{big:S.tpl,bl:'today, all desks',rows:[['Total equity',usd(S.teq)],['Desks live',S.ok+' of '+S.n],['Trades today',String(S.ttr)]],sub:`${S.ok} of ${S.n} live`};
  if(n.k==='trades')return{big:S.tpl,bl:'today, all desks',rows:[['Trades today',String(S.ttr)],['Open now',String(S.openN)]],sub:'live feed'};
  const m=M[n.k];if(!m)return{big:null,rows:[],sub:'connecting'};const st=(m.status&&m.status[1])||'';
@@ -2081,7 +2107,7 @@ function info(n){const S=window.JVS;if(!S)return null;const M=S.M||{};
  const r=[['Equity',usd(m.eq)]];if(n.k!=='m')r.push(['Open',String(m.open||0)]);if(m.trades)r.push(['Trades today',String(m.trades)]);if(st)r.push(['Status',st]);
  return{big:m.today,bl:'today',rows:r,sub:`${st||'paper'} · paper`}}
 function tipHTML(n){const f=info(n);let h=`<div class="k">${esc(n.name)}</div>`;
- if(f){h+=`<div class="row"><span>${esc(f.lbl||(f.plain?'Best':'Today'))}</span><b>${f.big==null?'—':usd(f.big,!f.plain)}</b></div>`;for(const r of f.rows)h+=`<div class="row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`}else h+='<div class="row"><span>Loading live data</span><b></b></div>';
+ if(f){h+=`<div class="row"><span>${esc(f.lbl||(f.plain?'Best':'Today'))}</span><b>${f.btxt!=null?esc(f.btxt):f.big==null?'—':usd(f.big,!f.plain)}</b></div>`;for(const r of f.rows)h+=`<div class="row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`}else h+='<div class="row"><span>Loading live data</span><b></b></div>';
  return h+`<div class="hint">Click to enter</div><button class="go">Enter</button>`}
 /* ---- hover / select / open ---- */
 let HOV=null,SEL=null,mx=0,my=0,busy=false,inDesk=null;
@@ -2115,8 +2141,9 @@ function deskHTML(n){const S=window.JVS||{},M=S.M||{},k=n.k;
   h+=`<p class="lead">Every paper desk in one place. Paper money only, live from the box.</p><div class="g3"><div class="card"><div class="ct">All desks</div><div class="chips"><span class="chip2">${S.ok!=null?S.ok+' of '+S.n+' live':'connecting'}</span><span class="chip2">Paper money</span></div><div class="hero ${cl(S.tpl)}">${usd(S.tpl,1)}</div><div class="sub2">today · total equity <b>${usd(S.teq)}</b></div><button class="gbtn" data-a="full" data-k="overview">Open full overview</button></div>
   <div class="card"><div class="ct">Record</div><div class="txt"><b style="color:#ece8e1">${S.ttr||0}</b> trades today across ${S.n||0} desks · <b style="color:#ece8e1">${S.openN||0}</b> open right now.</div></div>
   <div class="card rows"><div class="ct">Today by desk</div>${ag.map(x=>M[x]?`<div class="rw"><span>${esc(NM[x])}</span><span class="${cl(M[x].today)}">${usd(M[x].today,1)}</span></div>`:'').join('')}</div></div>
-  <div class="mini">${NODES.filter(q=>q.k!=='overview').map(q=>{const f=info(q)||{};return`<div class="card" data-a="desk" data-k="${q.k}"><div class="ct" style="color:${q.acc}">${esc(q.name)}</div><div class="hero ${f.plain?'':cl(f.big)}" style="font-size:24px">${f.big==null?'—':usd(f.big,!f.plain)}</div><div class="sub2">${esc(f.bl||'')}</div></div>`}).join('')}</div>`}
+  <div class="mini">${NODES.filter(q=>q.k!=='overview').map(q=>{const f=info(q)||{};return`<div class="card" data-a="desk" data-k="${q.k}"><div class="ct" style="color:${q.acc}">${esc(q.name)}</div><div class="hero ${f.plain?'':cl(f.big)}" style="font-size:24px">${f.btxt!=null?esc(f.btxt):f.big==null?'—':usd(f.big,!f.plain)}</div><div class="sub2">${esc(f.bl||'')}</div></div>`}).join('')}</div>`}
  else if(k==='f'){h+=finHTML()}
+ else if(k==='me'){h+=perHTML()}
  else if(k==='trades'){const E=evs(null).slice(0,30),HO=holds(null);
   h+=`<p class="lead">Every desk's trades today, newest first, in plain English.</p><div class="g3"><div class="card"><div class="ct">Live trades</div><div class="chips"><span class="chip2">Today</span><span class="chip2">Paper money</span></div><div class="hero ${cl(S.tpl)}">${usd(S.tpl,1)}</div><div class="sub2">today, all desks · <b>${S.ttr||0}</b> trades</div><button class="gbtn" data-a="full" data-k="trades">Open full feed</button></div>
   <div class="card"><div class="ct">Holding now <small>${HO.length}</small></div><div class="list">${HO.slice(0,6).map(x=>`<div class="li"><span>${esc(x.side||'')} ${esc(x.sym)} <em>${esc(x.qty||'')}</em></span><span>${x.unreal!=null?usd(+x.unreal,1):''}</span></div>`).join('')||'<div class="txt">Nothing open.</div>'}</div></div>
@@ -2152,6 +2179,25 @@ function finHTML(){const d=FIN.doc;if(!d)return'<p class="lead">Connecting to yo
  <div class="card list"><div class="ct">Subscriptions <small>about ${usd(sb.per_month_total)} a month</small></div>${(sb.items||[]).map(x=>`<div class="li"><span>${esc(x.name)}<em>${esc(x.cadence)}</em></span><span>${usd(x.amount)}</span></div>`).join('')||'<div class="txt">None spotted yet.</div>'}</div></div>
  <div class="g2"><div class="card"><div class="ct">Budget <small>month to date</small></div><div class="hero" style="font-size:26px;color:${bc}">${usd(bu.spent_mtd)}</div><div class="fbar big"><i style="width:${pct}%;background:${bc}"></i><u style="left:${pace}%"></u></div><div class="sub2">${esc(bu.status||'')} · pace to date <b>${usd(bu.pace_to_date)}</b> of a <b>${usd(bu.monthly_target)}</b> month · ${usd(bu.left_this_month)} left<br><span style="color:#6c6c6c">${esc(bu.source||'')}</span></div></div>
  <div class="card list"><div class="ct">Top merchants <small>30 days</small></div>${tm.map(x=>`<div class="li"><span>${esc(x.merchant)}<em>${x.visits} visit${x.visits>1?'s':''}</em></span><span>${usd(x.amount)}</span></div>`).join('')}</div></div>`}
+function perHTML(){const P=perState();if(!P)return'<p class="lead">Fetching today\'s plan from ARES, sir.</p>';
+ const {d,t,now,live,bl,cur,nxt}=P,w=d.week||{},wk=t.workout||{},st=d.stale||{};
+ const dayName=t.day||'Today',ago=perAge(d);
+ const stale=(st.today||st.week)?'<span class="chip2">Showing last saved plan</span>':'';
+ const hero=cur?esc(cur.what.length>34?cur.what.slice(0,32)+'…':cur.what):nxt?esc(nxt.what.length>34?nxt.what.slice(0,32)+'…':nxt.what):(live?'Done for today':'Plan on file');
+ const heroLbl=cur?'On now':nxt?'Up next':'Today';const when=cur?`until ${cur.end!=null?fmtMin(cur.end):'later'}`:nxt?`at ${fmtMin(nxt.start)}`:'';
+ const jn=cur?'You are in it, sir. Do try to look like you belong.':nxt?`Next, ${nxt.what.split(/[:,(]/)[0].toLowerCase()} at ${fmtMin(nxt.start)}. Punctuality is free, sir.`:live&&bl.length?'The day\'s blocks are done, sir. Eat, hydrate, sleep. In that order.':'Nothing scheduled, sir. Suspicious.';
+ const days=(w.days||[]);
+ return`<p class="lead">Your own area, sir: today's plan from ARES. Training and schedule only.</p>
+ <div class="g3"><div class="card"><div class="ct">${esc(dayName)}${t.date?` <small>${esc(t.date.slice(5).replace('-','/'))}</small>`:''}</div><div class="chips"><span class="chip2">ARES</span>${stale}${live?'':'<span class="chip2">Plan is for '+esc(t.date)+'</span>'}</div><div class="hero" style="font-size:24px;line-height:1.15">${esc(wk.name||'Rest')}</div><div class="sub2">${esc(t.focus||'')}<br><span style="color:#6c6c6c">${esc(ago)}</span></div></div>
+ <div class="card"><div class="ct">${heroLbl}</div><div class="hero" style="font-size:24px;line-height:1.15">${hero}</div><div class="sub2"><b>${esc(when)}</b>${cur&&cur.where?' · '+esc(cur.where):nxt&&nxt.where?' · '+esc(nxt.where):''}<br>${bl.length} block${bl.length===1?'':'s'} today</div></div>
+ <div class="card jnote"><div class="ct">JARVIS says</div><div class="txt">${esc(jn)}</div></div></div>
+ <div class="card full"><div class="ct">Today's schedule <small>${esc(now.iso)}</small></div><div class="tlx">${bl.map(b=>`<div class="tl1 ${b.st||''}"><span class="tt">${esc(b.time||(b.start!=null?fmtMin(b.start):''))}</span><i></i><div><b>${esc(b.what)}</b>${b.where?`<em>${esc(b.where)}</em>`:''}${b.st==='now'?'<u>Now</u>':b.st==='next'?'<u>Next</u>':''}</div></div>`).join('')||'<div class="txt">Nothing on the schedule.</div>'}</div></div>
+ <div class="card full list"><div class="ct">Today's workout <small>${esc(wk.name||'')}</small></div>${(wk.exercises||[]).map(e=>`<div class="li"><span>${esc(e.name)}${e.notes?`<em>${esc(e.notes)}</em>`:''}</span><span>${esc(e.sets_reps||'')}</span></div>`).join('')||`<div class="txt">${esc(t.from_week||'No lifting on the plan today.')}</div>`}</div>
+ <div class="g2"><div class="card list"><div class="ct">Reminders</div>${(t.reminders||[]).map(r=>`<div class="li"><span class="wr">${esc(r)}</span></div>`).join('')||'<div class="txt">None.</div>'}</div>
+ <div class="card list"><div class="ct">Goals</div>${(w.goals||[]).map(r=>`<div class="li"><span class="wr">${esc(r)}</span></div>`).join('')||'<div class="txt">None set.</div>'}</div></div>
+ <div class="card full"><div class="ct">This week <small>${esc(w.week_of?'of '+w.week_of.slice(5).replace('-','/'):'')}</small></div><div class="wkx">${days.map(x=>`<div class="wd ${x.is_today?'today':x.status==='done'?'done':''}"><b>${esc(x.day)}</b><span>${esc(x.date?x.date.slice(8):'')}</span><div>${esc(x.focus)}</div><em>${esc(x.practice&&!/^(none|off)$/i.test(x.practice)?x.practice:'No practice')}</em></div>`).join('')||'<div class="txt">Week plan not loaded yet.</div>'}</div>${w.break_plan?`<div class="sub2" style="margin-top:10px"><b>Break plan</b> · ${esc(w.break_plan)}</div>`:''}</div>
+ <div class="g2"><div class="card list"><div class="ct">Recent lifts <small>self-reported</small></div>${(w.lifts||[]).map(l=>`<div class="li"><span>${esc(l.lift)}<em>${esc(l.date?l.date.slice(5).replace('-','/'):'')}</em></span><span><b>${esc(l.result)}</b></span></div>`).join('')||'<div class="txt">No lifts logged.</div>'}</div>
+ <div class="card list"><div class="ct">Track times <small>self-reported</small></div>${(w.track||[]).map(x=>`<div class="li"><span>${esc(x.event)}</span><span><b>${esc(x.time)}</b></span></div>`).join('')||'<div class="txt">No times logged.</div>'}</div></div>`}
 function bindDesk(){DESK.querySelectorAll('[data-a]').forEach(el=>el.onclick=e=>{e.stopPropagation();const a=el.dataset.a;if(a==='back')backToWorld();else if(a==='full')JV.close(el.dataset.k);else if(a==='desk'){const q=NODES.find(x=>x.k===el.dataset.k);if(q){JV.play('o_'+q.k);showDesk(q)}}})}
 setInterval(()=>{if(JV.on&&inDesk&&!DESK.matches(':hover')){const y=DESK.scrollTop;DESK.innerHTML=deskHTML(inDesk);bindDesk();DESK.scrollTop=y}},5000);/* ---- labels ---- */
 const v3=new THREE.Vector3();
