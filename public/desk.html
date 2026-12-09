@@ -429,6 +429,7 @@ body.v-x #charts,body.v-m #charts,body.v-t #charts{display:flex}
  body.v-overview #core3d{display:none}
  body.v-overview #hero{grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr));grid-template-areas:"k p b x" "k o n m" "k s t t"}
 }
+body.v-t #hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"d"}body.v-t #charts{display:none}body.v-t .pbody>*{max-width:980px}
 .tnh{display:none}body.v-t .tnh{display:grid}body.v-t .desk[data-d=t] .stats{display:none}
 body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;padding:7px 0}body.v-t .tnh b{font-size:26px}body.v-t .pn2,body.v-m .pn2{font-size:13px}
 @media (min-width:901px) and (max-width:1900px){.desk[data-d=x] .dspk,.desk[data-d=m] .dspk,.desk[data-d=t] .dspk{display:none}.desk[data-d=x] .stats,.desk[data-d=m] .stats,.desk[data-d=t] .stats{gap:12px}.desk[data-d=x] .st span,.desk[data-d=m] .st span,.desk[data-d=t] .st span{font-size:13.5px}.desk[data-d=x] .st.eq span,.desk[data-d=m] .st.eq span,.desk[data-d=t] .st.eq span{font-size:17px}}
@@ -1043,7 +1044,7 @@ const MAS={
 };
 function specM(k,s){const N=[],L=[],D=[],acc=DESKS.m.acc;
  N.push({id:'core',type:'core',label:'MASTER',c:acc,r:15,q:-900,search:'master bot core allocation',title:'Master bot',sub:s.stub?'waiting to start':'decides how much each desk gets',rows:[R('Equity',s.eq!=null?usd(s.eq):null),R('Today',s.pnl!=null?usd(s.pnl,1):null,s.pnl!=null?cls(s.pnl):'m'),R('Cash',s.cashW!=null?Math.round(s.cashW*100)+'%':null),R('Mode',s.mode),R('Version',s.ver)],note:s.stub?'The master bot is not running yet. This lights up the moment it publishes /master/state.':''});
- for(const a of s.alloc){const c=a.desk&&DESKS[a.desk]?DESKS[a.desk].acc:colOf(a.key);N.push({id:'h:'+a.key,type:'hub',label:a.name||a.key,c,r:9+Math.min(9,a.w*20),q:-560,search:('master allocation '+(a.name||a.key)).toLowerCase(),n:0,openN:0,pnl:0,title:a.name||a.key,sub:'Master · allocation',rows:[R('Share of the money',Math.round(a.w*100)+'%'),R('Dollars',a.usd!=null?usd(a.usd):null),R('Before',a.prev!=null?Math.round(a.prev*100)+'%':null)]});
+ for(const a of s.alloc){const c=a.desk&&DESKS[a.desk]?DESKS[a.desk].acc:colOf(a.key);N.push({id:'h:'+a.key,type:'hub',label:a.name||a.key,c,r:9+Math.min(9,a.w*20),q:-560,search:('master allocation '+(a.name||a.key)).toLowerCase(),n:0,openN:0,pnl:0,title:a.name||a.key,sub:'Master · allocation',rows:[R('Share of the money',Math.round(a.w*100)+'%'),R('Dollars',a.usd!=null?usd(a.usd):null),R('Before',a.prev!=null?Math.round(a.prev*100)+'%':null),R('Why',a.why||null)]});
   L.push({s:'core',t:'h:'+a.key,d:110,st:.5,c,fn:1,fv:.2})}
  return{nodes:N,links:L,dust:D}}
 
@@ -1053,9 +1054,9 @@ const TOUR={
  desk(j){if(!j||typeof j!=='object')return null;const num=R3.num,now=Date.now()/1000,st=j.state;
   const base={key:'t',isT:true,virtual:1,up:j.up!==false&&!!st,err:j.err,seen:!!j.seen,pushTs:num(j.ts)||now,sess:etDate(),events:[],next:[],open:[],closed:[],fills:[],series:[],data:{},ts:now};
   if(!st||typeof st!=='object')return Object.assign(base,{stub:true,leaders:[],start:500,days:30});
-  return Object.assign(base,{leaders:(Array.isArray(st.leaders)?st.leaders:[]).filter(l=>l&&typeof l==='object'&&num(l.balance)!=null),start:num(st.start)!=null?num(st.start):500,day:num(st.day),days:num(st.days)||30,n:num(st.n),above:num(st.above),busts:num(st.busts),median:num(st.median),best:num(st.best),worst:num(st.worst),top3:st.top3||[],status:st.status,mode:st.mode,ts:num(st.ts)||now})},
+  return Object.assign(base,{leaders:(Array.isArray(st.leaders)?st.leaders:[]).filter(l=>l&&typeof l==='object'&&num(l.balance)!=null),start:num(st.start)!=null?num(st.start):500,day:num(st.day),days:num(st.days)||30,n:num(st.n),above:num(st.above),busts:num(st.busts),median:num(st.median),best:num(st.best),worst:num(st.worst),top3:st.top3||[],status:String(st.status||''),startDate:st.start_date||null,mode:st.mode,ts:num(st.ts)||now})},
  metrics(s){if(!s)return null;const age=Date.now()/1000-s.pushTs;let status;
-  if(s.stub)status=['wait',s.seen?'TOURNAMENT OFFLINE':'NOT STARTED YET'];else if(age>120)status=['bad','STALE '+dur(age)];else if(!s.up)status=['bad','TOURNAMENT OFFLINE'];else status=['live','DAY '+(s.day!=null?s.day:'?')+' OF '+s.days];
+  if(s.stub)status=['wait',s.seen?'TOURNAMENT OFFLINE':'NOT STARTED YET'];else if(age>120)status=['bad','STALE '+dur(age)];else if(!s.up)status=['bad','TOURNAMENT OFFLINE'];else if(s.status==='pre-start')status=['wait','STARTS '+(s.startDate?new Date(s.startDate+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase():'SOON')];else if(s.status==='finished')status=['wait','FINISHED · DAY '+s.days];else status=['live','DAY '+(s.day!=null?s.day:'?')+' OF '+s.days];
   return{eq:s.stub?null:s.best,today:null,start:s.start,win:null,w:0,l:0,wl:'',open:0,risk:0,trades:0,status,series:[],ok:!s.stub&&age<=120&&s.up,idle:true,closedN:0,optional:true,virtual:true}}
 };
 function specT(k,s){const N=[],L=[],D=[],acc=DESKS.t.acc;
@@ -1066,9 +1067,9 @@ const PW={m:'#pnl-m',t:'#pnl-t'};
 function panelHTML(k){const s=S[k];
  if(k==='m'){if(!s||s.stub)return`<div class="pw"><b>Waiting for the master bot</b>It decides how much money each desk gets. Its allocation shows up here the moment it starts.<small>${s&&s.seen?'It was running earlier but is not answering now.':'Not started yet.'}</small></div>`;
   const rows=s.alloc.map(a=>{const c=a.desk&&DESKS[a.desk]?DESKS[a.desk].acc:colOf(a.key),d=a.prev!=null?Math.round((a.w-a.prev)*100):0;
-   return`<div class="al"><i style="background:${c};box-shadow:0 0 8px ${c}"></i><span class="nm">${esc(a.name||a.key)}</span><span class="br"><u style="width:${Math.max(1.5,a.w*100).toFixed(1)}%;background:${c}"></u></span><span class="pc num">${Math.round(a.w*100)}%${d?`<sup>${d>0?'+':'−'}${Math.abs(d)}</sup>`:''}</span><span class="dl2 num">${a.usd!=null?usd0(a.usd):''}</span></div>`}).join('');
+   return`<div class="al" title="${esc(a.why||'')}"><i style="background:${c};box-shadow:0 0 8px ${c}"></i><span class="nm">${esc(a.name||a.key)}</span><span class="br"><u style="width:${Math.max(1.5,a.w*100).toFixed(1)}%;background:${c}"></u></span><span class="pc num">${Math.round(a.w*100)}%${d?`<sup>${d>0?'+':'−'}${Math.abs(d)}</sup>`:''}</span><span class="dl2 num">${a.usd!=null?usd0(a.usd):''}</span></div>`}).join('');
   const cash=s.cashW!=null?`<div class="al cash"><i></i><span class="nm">Cash</span><span class="br"><u style="width:${Math.max(1.5,s.cashW*100).toFixed(1)}%"></u></span><span class="pc num">${Math.round(s.cashW*100)}%</span><span class="dl2 num">${s.eq!=null?usd0(s.eq*s.cashW):''}</span></div>`:'';
-  return`<div class="pt">Where the money is</div>${rows||'<div class="pw"><small>No allocation published yet.</small></div>'}${cash}${s.notes.length?`<div class="pt" style="margin-top:10px">Why</div>`+s.notes.slice(-3).map(n=>`<div class="pn2">${esc(n)}</div>`).join(''):''}`}
+  return`<div class="pt">Where the money is</div>${rows||'<div class="pw"><small>No allocation published yet.</small></div>'}${cash}${s.notes.length?`<div class="pt" style="margin-top:10px">What it did</div>`+s.notes.slice(-3).map(n=>`<div class="pn2">${esc(n)}</div>`).join(''):''}${s.nextTxt?`<div class="pt" style="margin-top:10px">Next</div><div class="pn2">${esc(s.nextTxt)}</div>`:''}`}
  if(!s||s.stub)return`<div class="pw"><b>Waiting for the tournament</b>1,000 paper strategies, $500 each, 30 days. The leaderboard shows up here the moment it starts.<small>${s&&s.seen?'It was running earlier but is not answering now.':'Not started yet.'}</small></div>`;
  const mx=Math.max(1,...s.leaders.map(l=>l.balance||0)),pc=s.day!=null?Math.min(100,s.day/s.days*100):0;
  return`<div class="tnh"><div><label>Day</label><b class="num">${s.day!=null?s.day:'—'}<small> of ${s.days}</small></b></div><div><label>Above ${usd0(s.start)}</label><b class="num g">${s.above!=null?s.above.toLocaleString():'—'}<small>${s.n?' of '+s.n.toLocaleString():''}</small></b></div><div><label>Busted</label><b class="num r">${s.busts!=null?s.busts.toLocaleString():'—'}</b></div></div>
