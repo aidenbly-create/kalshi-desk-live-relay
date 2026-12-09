@@ -323,7 +323,7 @@ body.no3d #core3d .orb{display:block}
 
 /* ===== task 2: strategy-search desk (s) + Live Trades feed ===== */
 :root{--s:#ff6a3d}
-body.v-overview #hero{grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"k core p b" "k core o n" "k core s s"}
+body.v-overview #hero{grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"k core p b" "k core n s" "k core n s"}
 .desk[data-d=s]{grid-area:s}
 body.v-s #hero{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-areas:"d ch" "d ch"}
 body.v-s #core3d,body.v-s .desk{display:none}body.v-s .desk[data-d=s]{display:block;grid-area:d}body.v-s #charts{display:flex}
@@ -400,7 +400,7 @@ body.v-trades #live{display:flex;grid-area:live}body.v-trades #dlist{display:fle
 
 /* ===== task 3: bot team (x), master bot (m), 1,000-strategy tournament (t) ===== */
 :root{--x:#f5e663;--m:#dfe3ee;--t:#ff8fb5;--d:#3dffa8}
-body.v-overview #hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1.05fr) repeat(3,minmax(0,.9fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"k core p b x" "k core o n m" "k core s t dd"}
+body.v-overview #hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1.05fr) repeat(3,minmax(0,.9fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"k core p b x" "k core n s m" "k core t dd dd"}
 .desk[data-d=x]{grid-area:x}.desk[data-d=m]{grid-area:m}.desk[data-d=t]{grid-area:t}.desk[data-d=d]{grid-area:dd}
 body.v-x #hero,body.v-m #hero,body.v-t #hero,body.v-d #hero{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-areas:"d ch" "d ch"}
 body.v-x #core3d,body.v-m #core3d,body.v-t #core3d,body.v-d #core3d,body.v-x .desk,body.v-m .desk,body.v-t .desk,body.v-d .desk{display:none}
@@ -442,7 +442,7 @@ body.v-d .mtr .mtl>b{font-size:52px}
 @media (max-width:900px){.mtr .mtl>b,.mtr.big .mtl>b{font-size:34px}.dnh b{font-size:17px}.dnh{gap:6px}}
 @media (min-width:901px) and (max-width:1699px){
  body.v-overview #core3d{display:none}
- body.v-overview #hero{grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr));grid-template-areas:"k p b x" "k o n m" "k s t dd"}
+ body.v-overview #hero{grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr));grid-template-areas:"k p b x" "k n s m" "k t dd dd"}
 }
 body.v-t #hero,body.v-d #hero{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"d"}body.v-t #charts,body.v-d #charts{display:none}body.v-t .pbody>*,body.v-d .pbody>*{max-width:980px}
 .tnh{display:none}body.v-t .tnh{display:grid}body.v-t .desk[data-d=t] .stats{display:none}
@@ -630,11 +630,10 @@ JV.showGalaxy=JV.showGalaxy||function(){};
  <a data-go="trades" class="on"><span class="d" style="background:#fff"></span>Live trades</a>
  <a data-go="overview"><span class="d" style="background:var(--acc)"></span>Overview</a>
  <a data-go="p"><span class="d" style="background:var(--p)"></span>Kalshi perps<span class="n" id="np">–</span></a>
- <a data-go="o"><span class="d" style="background:var(--o)"></span>0DTE options<span class="n" id="no">–</span></a>
  <a data-go="b"><span class="d" style="background:var(--b)"></span>Daily Edge Book<span class="n" id="nb">–</span></a>
  <a data-go="n"><span class="d" style="background:var(--n)"></span>Nasdaq Momentum<span class="n" id="nn">–</span></a>
  <a data-go="s"><span class="d" style="background:var(--s)"></span>Strategy-search book<span class="n" id="ns">–</span></a>
- <a data-go="x"><span class="d" style="background:var(--x)"></span>Bot team · $500 life<span class="n" id="nx">–</span></a>
+ <a data-go="x"><span class="d" style="background:var(--x)"></span>Bot team · $1,000 life<span class="n" id="nx">–</span></a>
  <a data-go="m"><span class="d" style="background:var(--m)"></span>Master bot<span class="n" id="nm">–</span></a>
  <a data-go="t"><span class="d" style="background:var(--t)"></span>Strategy tournament<span class="n" id="nt">–</span></a>
  <a data-go="d"><span class="d" style="background:var(--d)"></span>Desk300 · $300/day goal<span class="n" id="nd">–</span></a>
@@ -651,11 +650,10 @@ JV.showGalaxy=JV.showGalaxy||function(){};
    <button data-view="trades" class="on" title="Live trades  T"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
    <button data-view="overview" title="Overview  0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></button>
    <button data-view="p" title="Kalshi perps  2"><span class="dt" style="background:var(--p);color:var(--p)"></span></button>
-   <button data-view="o" title="0DTE options  3"><span class="dt" style="background:var(--o);color:var(--o)"></span></button>
    <button data-view="b" title="Daily Edge Book  4"><span class="dt" style="background:var(--b);color:var(--b)"></span></button>
    <button data-view="n" title="Nasdaq Momentum  5"><span class="dt" style="background:var(--n);color:var(--n)"></span></button>
    <button data-view="s" title="Strategy-search book  6"><span class="dt" style="background:var(--s);color:var(--s)"></span></button>
-   <button data-view="x" title="Bot team ($500 life)  7"><span class="dt" style="background:var(--x);color:var(--x)"></span></button>
+   <button data-view="x" title="Bot team ($1,000 life)  7"><span class="dt" style="background:var(--x);color:var(--x)"></span></button>
    <button data-view="m" title="Master bot  8"><span class="dt" style="background:var(--m);color:var(--m)"></span></button>
    <button data-view="t" title="Strategy tournament  9"><span class="dt" style="background:var(--t);color:var(--t)"></span></button>
    <button data-view="d" title="Desk300 ($300/day goal)"><span class="dt" style="background:var(--d);color:var(--d)"></span></button>
@@ -705,7 +703,6 @@ JV.showGalaxy=JV.showGalaxy||function(){};
    </div>
    <nav id="tabs">
     <button data-tab="p" class="on"><span class="d" style="background:var(--p)"></span>Perps <em id="tp">–</em></button>
-    <button data-tab="o"><span class="d" style="background:var(--o)"></span>0DTE <em id="to">–</em></button>
     <button data-tab="b"><span class="d" style="background:var(--b)"></span>Book <em id="tb">–</em></button>
     <button data-tab="n"><span class="d" style="background:var(--n)"></span>NAM <em id="tn">–</em></button>
     <button data-tab="s"><span class="d" style="background:var(--s)"></span>Strategy <em id="ts">–</em></button>
@@ -717,7 +714,7 @@ JV.showGalaxy=JV.showGalaxy||function(){};
    <div id="desks"></div>
    <section id="charts" class="glass">
     <div class="chh"><h3 id="chT">Performance</h3><small id="chS"></small>
-     <div class="seg" id="chseg"><button data-s="all" class="on">All</button><button data-s="p"><i style="background:var(--p)"></i>Perps</button><button data-s="o"><i style="background:var(--o)"></i>0DTE</button><button data-s="b"><i style="background:var(--b)"></i>Book</button><button data-s="n"><i style="background:var(--n)"></i>NAM</button><button data-s="s"><i style="background:var(--s)"></i>Strategy</button><button data-s="x"><i style="background:var(--x)"></i>Team</button></div></div>
+     <div class="seg" id="chseg"><button data-s="all" class="on">All</button><button data-s="p"><i style="background:var(--p)"></i>Perps</button><button data-s="b"><i style="background:var(--b)"></i>Book</button><button data-s="n"><i style="background:var(--n)"></i>NAM</button><button data-s="s"><i style="background:var(--s)"></i>Strategy</button><button data-s="x"><i style="background:var(--x)"></i>Team</button></div></div>
     <div class="eqbox" id="eqbox"><canvas id="eqc"></canvas><div class="eqhd"><small id="eqL">Equity curve · today</small><b class="num" id="eqV">—</b><span class="num" id="eqD"></span></div></div>
     <div class="chrow">
      <div class="cbox"><h4>Daily P&amp;L</h4><div class="cap" id="hcap">—</div><div class="heat" id="heat"></div><div class="hleg">Loss <i style="background:rgba(255,77,122,.85)"></i><i style="background:rgba(255,77,122,.4)"></i><i style="background:rgba(255,255,255,.06)"></i><i style="background:rgba(61,255,160,.4)"></i><i style="background:rgba(61,255,160,.85)"></i> Win<span style="margin-left:auto" id="hsum"></span></div></div>
@@ -736,12 +733,12 @@ JV.showGalaxy=JV.showGalaxy||function(){};
   </section>
   <div id="legend2" class="glass">
 <div><i style="background:var(--p)"></i>Kalshi perps</div>
-   <div><i style="background:var(--o)"></i>0DTE options</div><div><i style="background:var(--b)"></i>Daily Edge Book</div>
-   <div><i style="background:var(--n)"></i>Nasdaq Momentum</div><div><i style="background:var(--s)"></i>Strategy-search book</div><div><i style="background:var(--x)"></i>Bot team ($500 life)</div><div><i style="background:var(--m)"></i>Master bot</div><div><i style="background:var(--t)"></i>Strategy tournament</div><div><i style="background:var(--d)"></i>Desk300 ($300/day goal)</div><div><i style="background:#b9a8ff"></i>Signal</div>
+   <div><i style="background:var(--b)"></i>Daily Edge Book</div>
+   <div><i style="background:var(--n)"></i>Nasdaq Momentum</div><div><i style="background:var(--s)"></i>Strategy-search book</div><div><i style="background:var(--x)"></i>Bot team ($1,000 life)</div><div><i style="background:var(--m)"></i>Master bot</div><div><i style="background:var(--t)"></i>Strategy tournament</div><div><i style="background:var(--d)"></i>Desk300 ($300/day goal)</div><div><i style="background:#b9a8ff"></i>Signal</div>
    <div><i style="background:var(--g)"></i>Winning trade</div><div><i style="background:var(--r)"></i>Losing trade</div>
    <div><i class="ring"></i>Open (pulsing)</div><div><i class="flow"></i>Data flowing</div>
   </div>
-  <div class="foot">paper trading only · no real money · times in ET<br><a href="perps/classic/">classic perps</a> · <a href="options/classic/">classic 0DTE</a></div>
+  <div class="foot">paper trading only · no real money · times in ET<br><a href="perps/classic/">classic perps</a></div>
  </main>
 </div>
 <div id="tip" class="glass"></div>
@@ -783,8 +780,8 @@ const FIX={BTC:'#ff8a00',ETH:'#5b8cff',SOL:'#a64dff',XRP:'#00e5ff',DOGE:'#ffd400
  TECH100:'#ff2bd6',US500:'#c86bff',GOLD:'#ffd400',SILVER:'#cfe3ff',SPY:'#00e5ff',QQQ:'#ff2bd6',BTCP:'#ff8a00',SSO:'#7ff0ff',QLD:'#ff7be0',MNQ:'#d9b8ff'};
 const colOf=g=>FIX[g]||hcol(g);
 const SIGC='#b9a8ff',WIN='#3dffa0',LOSS='#ff4d7a',FLAT='#9a9aa3';
-const DESKS={k:{name:'KALSHI EVENTS',short:'Kalshi',sub:'event contracts · 15m crypto',acc:'#00e5ff'},p:{name:'KALSHI PERPS',short:'Perps',sub:'indices · metals · 5x',acc:'#ff2bd6'},o:{name:'0DTE OPTIONS',short:'0DTE',sub:'SPY · QQQ same-day',acc:'#ffb000'},b:{name:'EDGE BOOK',short:'Book',sub:'SSO · QLD 2x · 5 daily signals',acc:'#b6ff3d'},n:{name:'NAM MOMENTUM',short:'NAM',sub:'1 MNQ · noise-area · intraday',acc:'#a05cff'},s:{name:'STRATEGY BOOK',short:'Strategy',sub:'7 sleeves · stocks · ETFs · crypto',acc:'#ff6a3d'},x:{name:'BOT TEAM',short:'Team',sub:'\$500 life · X1/X3 0DTE',acc:'#f5e663'},m:{name:'MASTER BOT',short:'Master',sub:'splits the money across desks',acc:'#dfe3ee'},t:{name:'TOURNAMENT',short:'Tourney',sub:'1,000 strategies · 30 days',acc:'#ff8fb5'},d:{name:'DESK300',short:'Desk300',sub:'\$500 → \$300/day · MNQ + condors',acc:'#3dffa8'}};
-const KEYS=['p','o','b','n','s','x','m','t','d'];   // 2026-12-09: Kalshi Events 'k' removed at AJ's request
+const DESKS={k:{name:'KALSHI EVENTS',short:'Kalshi',sub:'event contracts · 15m crypto',acc:'#00e5ff'},p:{name:'KALSHI PERPS',short:'Perps',sub:'indices · metals · 5x',acc:'#ff2bd6'},o:{name:'0DTE OPTIONS',short:'0DTE',sub:'SPY · QQQ same-day',acc:'#ffb000'},b:{name:'EDGE BOOK',short:'Book',sub:'SSO · QLD 2x · 5 daily signals',acc:'#b6ff3d'},n:{name:'NAM MOMENTUM',short:'NAM',sub:'1 MNQ · noise-area · intraday',acc:'#a05cff'},s:{name:'STRATEGY BOOK',short:'Strategy',sub:'7 sleeves · stocks · ETFs · crypto',acc:'#ff6a3d'},x:{name:'BOT TEAM',short:'Team',sub:'\$1,000 life · X1/X3 0DTE',acc:'#f5e663'},m:{name:'MASTER BOT',short:'Master',sub:'splits the money across desks',acc:'#dfe3ee'},t:{name:'TOURNAMENT',short:'Tourney',sub:'1,000 strategies · 30 days',acc:'#ff8fb5'},d:{name:'DESK300',short:'Desk300',sub:'\$500 → \$300/day · MNQ + condors',acc:'#3dffa8'}};
+const KEYS=['p','b','n','s','x','m','t','d'];   // 2026-12-09: Kalshi Events 'k' removed at AJ's request
 const META={m:1,t:1,d:1},AGGK=KEYS.filter(k=>!META[k]);   // m / t are virtual (allocator + tournament): shown, but never added into totals
 const isMobile=()=>matchMedia('(max-width:900px)').matches;
 function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
@@ -1168,7 +1165,7 @@ function specS(k,s){const N=[],L=[],D=[];const acc=DESKS.s.acc,now=Date.now()/10
 
 /* ---------- bot team (x) ----------
    Source: box pusher_team.py -> relay POST /push-team -> GET team/state = {ts,up,err,state_at,seen,state:<norm_team doc>}.
-   A real $500 paper life (X1 first-hour / X3 FOMC-day 0DTE + ETF sleeves). Counts in the totals like any other desk.
+   A real $1,000 paper life (X1 first-hour / X3 FOMC-day 0DTE + ETF sleeves). Counts in the totals like any other desk.
    Trades come from the Live Trades feed (trades/state, desk 'x'); open positions + the equity curve come from the team's own state. */
 const TEAM={
  STRAT:{X1:'First-hour move',X3:'FOMC day',NAM:'Nasdaq noise-area',RP:'Risk parity',RSI2:'RSI-2 dip',TOM:'Turn of month',VT:'Volatility target',TREND:'Trend',EMOM:'ETF momentum',CMOM:'Crypto momentum'},
@@ -1384,7 +1381,7 @@ let M={k:null,p:null,o:null,b:null,n:null,s:null};
 const TK={},LBL={m:['Equity','Today','Deployed','Sleeves'],t:['Best','Day','Above','Busted'],d:['Equity','Today','Avg/day','Life']};for(const k of KEYS)if(!LBL[k])LBL[k]=['Equity','Today','Win rate','Open'];
 function buildDesks(){const box=$('desks');for(const k of KEYS){const D=DESKS[k];const el=document.createElement('div');el.className='desk glass'+(META[k]?' pn':'');el.dataset.d=k;el.id='desk-'+k;
  el.innerHTML=`<canvas class="gv"></canvas><div class="dh"><div class="row1"><span class="d" style="background:${D.acc};color:${D.acc}"></span><b>${D.name}</b><em>${D.sub}</em><span class="chip" id="chip-${k}">…</span></div>
- <div class="stats"><div class="st eq"><label>${LBL[k][0]}</label><span class="num" id="eq-${k}">—</span></div><div class="st"><label>${LBL[k][1]}</label><span class="num" id="td-${k}">—</span></div><div class="st"><label>${LBL[k][2]}</label><span class="num" id="wr-${k}">—</span></div><div class="st"><label>${LBL[k][3]}</label><span class="num" id="op-${k}">—</span></div>${k==='x'?'<div class="st xtra" id="fx-x" title="Each life starts with $500 and ends if it drops below $25"><label>Life</label><span class="num" id="fl-x">—</span></div>':''}${k==='p'?'<div class="st xtra" id="fx-p"><label>Maker fill</label><span class="num" id="fr-p">—</span></div>':''}${k==='n'?'<span class="prob" id="prob-n" title="Failed the pre-registered holdout; paper money only, on probation">PROBATION</span>':''}<canvas class="dspk" id="ds-${k}"></canvas></div></div>
+ <div class="stats"><div class="st eq"><label>${LBL[k][0]}</label><span class="num" id="eq-${k}">—</span></div><div class="st"><label>${LBL[k][1]}</label><span class="num" id="td-${k}">—</span></div><div class="st"><label>${LBL[k][2]}</label><span class="num" id="wr-${k}">—</span></div><div class="st"><label>${LBL[k][3]}</label><span class="num" id="op-${k}">—</span></div>${k==='x'?'<div class="st xtra" id="fx-x" title="Each life starts with $1,000 and ends if it drops below $25"><label>Life</label><span class="num" id="fl-x">—</span></div>':''}${k==='p'?'<div class="st xtra" id="fx-p"><label>Maker fill</label><span class="num" id="fr-p">—</span></div>':''}${k==='n'?'<span class="prob" id="prob-n" title="Failed the pre-registered holdout; paper money only, on probation">PROBATION</span>':''}<canvas class="dspk" id="ds-${k}"></canvas></div></div>
  ${k==='o'?'<div class="idle" id="idle-o"><small>Market closed · desk armed</small><b id="idle-t">—</b><span id="idle-c"></span></div>':''}
  ${META[k]?`<div class="pbody" id="pnl-${k}"></div>`:''}
  ${k==='b'||k==='n'||k==='s'||k==='x'?`<div class="nxt" id="nxt-${k}"><small id="nxl-${k}">Next action</small><b id="nxt-t-${k}">—</b><span id="nxt-c-${k}"></span></div>`:''}
@@ -1635,12 +1632,11 @@ function kws(){try{ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+
   else if(m.e==='decisions'&&Array.isArray(m.d)&&S.k){S.k.decisions=(S.k.decisions||[]).concat(m.d).slice(-160)}
   else if(m.e==='paused'||m.e==='budget'){wsOk=false;return}else return;
   S.kAt=Date.now();if(!pend){pend=true;setTimeout(()=>{pend=false;upd('k')},700)}}}
-function loops(){poll('p','perps/state');poll('o','options/state');pollR3();pollTrades();pollSS();pollTeam();pollVirtual('m','master',MAS);pollVirtual('t','tournament',TOUR);pollVirtual('d','desk300',DSK);
+function loops(){poll('p','perps/state');pollR3();pollTrades();pollSS();pollTeam();pollVirtual('m','master',MAS);pollVirtual('t','tournament',TOUR);pollVirtual('d','desk300',DSK);
  setInterval(()=>{if(document.hidden)return;pollR3()},5000);
  setInterval(()=>{if(document.hidden)return;pollTrades()},5000);setInterval(()=>{if(document.hidden)return;pollSS()},6000);setInterval(()=>{if(document.hidden)return;pollTeam()},6000);setInterval(()=>{if(document.hidden)return;pollVirtual('m','master',MAS);pollVirtual('t','tournament',TOUR);pollVirtual('d','desk300',DSK)},9000);
  setInterval(()=>{if(document.hidden)return;poll('p','perps/state')},4000);
- setInterval(()=>{if(document.hidden)return;poll('o','options/state')},6000);
- setInterval(()=>{if(document.hidden)return;render();const s=S.o;if(s&&s.next_open){const d=s.next_open-Date.now()/1000;$('idle-c').textContent=d>0?'in '+dur(d):''}},1000);
+ setInterval(()=>{if(document.hidden)return;render()},1000);
  setInterval(()=>{$('clock').textContent=fT.format(new Date())+' ET'},1000)}
 
 /* ---------- animation loop & minimap ---------- */
@@ -1692,7 +1688,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#accpop,#accbtn,[dat
 let PAL_ITEMS=[],PSEL=0;
 function cmds(){const C=[];const add=(g,label,run,dot,hint)=>C.push({g,label,run,dot,hint});
  add('Views','Live trades · what every desk is doing now',()=>goView('trades'),'#fff','T');add('Views','Overview',()=>goView('overview'),accHex(),'0');
- const JN={k:'Kalshi events',p:'Kalshi perps',o:'0DTE options',b:'Daily Edge Book',n:'Nasdaq Momentum (probation)',s:'Strategy-search book',x:'Bot team ($500 life)',m:'Master bot (allocation)',t:'Strategy tournament (1,000)',d:'Desk300 (\$500 to \$300/day)'};for(const k of KEYS)add('Views','Open '+JN[k]+' desk',()=>goView(k),DESKS[k].acc,({k:'1',p:'2',o:'3',b:'4',n:'5',s:'6',x:'7',m:'8',t:'9'})[k]);
+ const JN={k:'Kalshi events',p:'Kalshi perps',o:'0DTE options',b:'Daily Edge Book',n:'Nasdaq Momentum (probation)',s:'Strategy-search book',x:'Bot team ($1,000 life)',m:'Master bot (allocation)',t:'Strategy tournament (1,000)',d:'Desk300 (\$500 to \$300/day)'};for(const k of KEYS)add('Views','Open '+JN[k]+' desk',()=>goView(k),DESKS[k].acc,({k:'1',p:'2',o:'3',b:'4',n:'5',s:'6',x:'7',m:'8',t:'9'})[k]);
  add('Views','Charts · equity, daily P&L, wins & losses',()=>goView('charts'),'#c9b8ff','G');
  add('Filter','Show open positions',()=>setFilter('open'),'#fff','O');add('Filter','Show closed trades',()=>setFilter('closed'),WIN,'C');add('Filter','Show everything',()=>{setFilter('all');setQ('')},'#888','A');
  add('Filter','Toggle labels',toggleLabels,'#888','L');add('Filter','Fit all graphs',()=>{for(const g of Object.values(GRAPHS))g.fit(true)},'#888','F');
@@ -1702,7 +1698,7 @@ function cmds(){const C=[];const add=(g,label,run,dot,hint)=>C.push({g,label,run
  for(const k of KEYS)for(const n of GRAPHS[k].nodes)if(n.type==='trade'&&n.open)add('Open positions',`${n.label}  ${usd(n.pnl,1)}`,go(k,n),n.c,DESKS[k].short);
  for(const k of KEYS)for(const n of GRAPHS[k].nodes)if(n.type==='order')add('Resting orders',n.short,go(k,n),n.c,DESKS[k].short);
  for(const k of KEYS)for(const n of GRAPHS[k].nodes)if(n.type==='trade'&&!n.open)add('Closed trades',`${n.label}  ${usd(n.pnl,1)}`,go(k,n),n.c,DESKS[k].short);
- add('Classic pages','Open classic perps page',()=>location.href='perps/classic/','#555');add('Classic pages','Open classic 0DTE page',()=>location.href='options/classic/','#555');
+ add('Classic pages','Open classic perps page',()=>location.href='perps/classic/','#555');
  return C}
 function openPal(){$('pal').classList.add('on');$('pin').value='';PSEL=0;drawPal();setTimeout(()=>$('pin').focus(),20);closeSide()}
 function closePal(){$('pal').classList.remove('on')}
@@ -1716,7 +1712,7 @@ $('pal').addEventListener('click',e=>{if(e.target.id==='pal')closePal()});
 $('kbtn').onclick=openPal;
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('pal').classList.contains('on')?closePal():openPal();return}
  if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const K=e.key;
- if(K==='/'){e.preventDefault();$('q').focus()}else if(K==='2')goView('p');else if(K==='3')goView('o');else if(K==='4')goView('b');else if(K==='5')goView('n');else if(K==='6')goView('s');else if(K==='7')goView('x');else if(K==='8')goView('m');else if(K==='9')goView('t');else if(K==='g'||K==='G')goView('charts');else if(K==='t'||K==='T')goView('trades');else if(K==='0'||K==='h'||K==='H')goView('overview');else if(K==='l'||K==='L')toggleLabels();
+ if(K==='/'){e.preventDefault();$('q').focus()}else if(K==='2')goView('p');else if(K==='4')goView('b');else if(K==='5')goView('n');else if(K==='6')goView('s');else if(K==='7')goView('x');else if(K==='8')goView('m');else if(K==='9')goView('t');else if(K==='g'||K==='G')goView('charts');else if(K==='t'||K==='T')goView('trades');else if(K==='0'||K==='h'||K==='H')goView('overview');else if(K==='l'||K==='L')toggleLabels();
  else if(K==='o'||K==='O')setFilter(VIEW.filter==='open'?'all':'open');else if(K==='c'||K==='C')setFilter(VIEW.filter==='closed'?'all':'closed');else if(K==='Escape'){if(DET)closeDetails();else{setFilter('all');setQ('')}$('accpop').classList.remove('on')}});
 if(!(/Mac|iPhone|iPad/.test(navigator.platform+navigator.userAgent)))document.querySelectorAll('kbd').forEach(k=>{if(k.textContent==='⌘K')k.textContent='Ctrl K'});
 function mtop(){document.documentElement.style.setProperty('--mtop',$('top').offsetHeight+'px')}
@@ -1940,8 +1936,8 @@ const figTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height
  x.shadowColor='rgba(255,255,255,.9)';x.shadowBlur=10;x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=5;body();x.stroke();x.shadowBlur=0;x.fillStyle='#050505';body();x.fill();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const D=(window.JVD&&window.JVD.DESKS)||{};
-const NM={p:'Kalshi Perps',o:'0DTE Options',b:'Edge Book',n:'NAM Momentum',s:'Strategy Book',x:'Bot Team',m:'Master Bot',t:'Tournament',d:'Desk300'};
-const ORDER=['m','p','d','o','trades','t','b','n','x','s'];
+const NM={p:'Kalshi Perps',b:'Edge Book',n:'NAM Momentum',s:'Strategy Book',x:'Bot Team',m:'Master Bot',t:'Tournament',d:'Desk300'};
+const ORDER=['m','p','d','trades','t','b','n','x','s'];
 const CAMD=MOB?60:54,LAT=MOB?.25:.58;   /* nodes placed by distance from the camera (dd) and lateral fraction (f) so every one starts on screen */
 const SLOTS=[[18,-.45],[23,.5],[28,-.75],[33,.2],[38,.8],[43,-.3],[49,.55],[56,-.65],[66,.25],[74,-.85],[82,.75]];
 const NODES=ORDER.map((k,i)=>{const[dd,f]=SLOTS[i],z=CAMD-dd,x=f*LAT*dd,ang=Math.atan2(z,x),R=Math.hypot(x,z);
