@@ -31,8 +31,9 @@ const COLOR_PILLAR={m:1,p:1};
 const ORDER=['m','p','d','trades','t','b','f','me','x','s','w'];
 const D=Object.assign({},(window.JVD&&window.JVD.DESKS)||{},{f:{name:'Finances',sub:'your money · checking · spending · subscriptions',acc:'#e9cf8f'},me:{name:'Personal',sub:'your own life · schedule · training · goals',acc:'#e3d3bd'}});
 const NM={p:'Kalshi Perps',b:'Edge Book',f:'Finances',me:'Personal',s:'Strategy Book',x:'Bot Team',m:'Master Bot',t:'Tournament',d:'Desk300',w:'Powell 10am'};
+const HOME_DIR=new THREE.Vector3(70,390,610).normalize();
 const HOME=LOOK==='C'
- ?{pos:new THREE.Vector3(70,390,610),tgt:new THREE.Vector3(0,0,0),intro:new THREE.Vector3(40,170,250)}
+ ?{pos:HOME_DIR.clone().multiplyScalar(720),tgt:new THREE.Vector3(0,0,0),intro:HOME_DIR.clone().multiplyScalar(120)}
  :LOOK==='B'
  ?{pos:new THREE.Vector3(0,30,50),tgt:new THREE.Vector3(0,-10,-540),intro:new THREE.Vector3(30,80,190)}
  :{pos:new THREE.Vector3(-160,46,250),tgt:new THREE.Vector3(520,-12,20),intro:new THREE.Vector3(-80,60,160)};
@@ -298,12 +299,47 @@ function buildMarkers(){
 let starMat=null;
 function applyBloomRes(){if(!bloom)return;const w=Math.max(280,Math.round(innerWidth*AQ.bloomScale)),h=Math.max(200,Math.round(innerHeight*AQ.bloomScale));bloom.setSize(w,h)}
 let W=1,H=1;
+let framedAspect=-1;
+function systemRadius(){
+ let r=48;
+ for(const n of NODES){
+  const ext=n.k==='overview'?28:Math.max(14,(n.radius||10)*1.35);
+  r=Math.max(r,n.pos.length()+ext);
+ }
+ return r;
+}
+function fitDistance(radius){
+ const aspect=Math.max(.25,camera.aspect||1);
+ const v=THREE.MathUtils.degToRad(camera.fov);
+ const h=2*Math.atan(Math.tan(v/2)*aspect);
+ // The desks lie on a disk around the look target. tan puts that disk's limb just inside the frame.
+ const edge=Math.max(radius/Math.tan(v/2),radius/Math.tan(h/2));
+ return edge*(MOB?1.14:1.08);
+}
+function fitHome(){
+ if(LOOK!=='C'||!NODES.length)return;
+ const dist=fitDistance(systemRadius());
+ const aspect=camera.aspect;
+ const changed=Math.abs(aspect-framedAspect)>.01;
+ framedAspect=aspect;
+ HOME.tgt.set(0,0,0);
+ HOME.pos.copy(HOME_DIR).multiplyScalar(dist);
+ HOME.intro.copy(HOME_DIR).multiplyScalar(dist*.16);
+ ctl.maxDistance=Math.max(dist*1.9,3600);
+ ctl.minDistance=26;
+ const touring=root.classList.contains('tour')||!!fly||!!inDesk;
+ if(!live||(changed&&!touring&&!busy)){
+  camera.position.copy(HOME.pos);ctl.target.copy(HOME.tgt);camera.lookAt(HOME.tgt);ctl.update();
+ }
+}
 function applySize(){
  W=innerWidth;H=innerHeight;renderer.setPixelRatio(AQ.dpr);renderer.setSize(W,H,false);
  if(composer){composer.setPixelRatio(AQ.dpr);composer.setSize(W,H);applyBloomRes()}
  camera.aspect=W/H;camera.updateProjectionMatrix();
  if(starMat)starMat.uniforms.uPR.value=AQ.dpr;
+ fitHome();
 }
+addEventListener('resize',applySize);
 function makeComposer(){
  const gl2=renderer.capabilities.isWebGL2;
  AQ.samples=gl2?(MOB?2:4):0;
