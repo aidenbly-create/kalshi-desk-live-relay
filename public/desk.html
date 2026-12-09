@@ -423,13 +423,13 @@ body.v-x #charts,body.v-m #charts,body.v-t #charts{display:flex}
 .tnp{height:5px;border-radius:3px;background:rgba(255,255,255,.07);margin:9px 0 2px;overflow:hidden}.tnp u{display:block;height:100%;background:linear-gradient(90deg,var(--t),#fff);text-decoration:none}
 .lr{display:grid;grid-template-columns:18px minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;font-size:12.5px}
 .lr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dfe2ec}.lr .rk{color:var(--dim);font:600 11px var(--mono);text-align:right}.lr.t3 .rk,.lr.t3 .nm{color:#fff}.lr .bl{font-weight:700;min-width:52px;text-align:right}
-.br u.g{background:var(--g)}.br u.r{background:var(--r)}
+.br u.g{background:var(--g)}.br u.r{background:var(--r)}.br u.f{background:rgba(255,255,255,.42)}.lr .bl.f{color:#e6e8f0}
 .desk[data-d=x] .st.xtra.on{display:block}
 @media (min-width:901px) and (max-width:1699px){
  body.v-overview #core3d{display:none}
  body.v-overview #hero{grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr));grid-template-areas:"k p b x" "k o n m" "k s t t"}
 }
-body.v-t #hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"d"}body.v-t #charts{display:none}body.v-t .pbody>*{max-width:980px}
+body.v-t #hero{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"d"}body.v-t #charts{display:none}body.v-t .pbody>*{max-width:980px}
 .tnh{display:none}body.v-t .tnh{display:grid}body.v-t .desk[data-d=t] .stats{display:none}
 body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;padding:7px 0}body.v-t .tnh b{font-size:26px}body.v-t .pn2,body.v-m .pn2{font-size:13px}
 @media (min-width:901px) and (max-width:1900px){.desk[data-d=x] .dspk,.desk[data-d=m] .dspk,.desk[data-d=t] .dspk{display:none}.desk[data-d=x] .stats,.desk[data-d=m] .stats,.desk[data-d=t] .stats{gap:12px}.desk[data-d=x] .st span,.desk[data-d=m] .st span,.desk[data-d=t] .st span{font-size:13.5px}.desk[data-d=x] .st.eq span,.desk[data-d=m] .st.eq span,.desk[data-d=t] .st.eq span{font-size:17px}}
@@ -1073,7 +1073,7 @@ function panelHTML(k){const s=S[k];
  if(!s||s.stub)return`<div class="pw"><b>Waiting for the tournament</b>1,000 paper strategies, $500 each, 30 days. The leaderboard shows up here the moment it starts.<small>${s&&s.seen?'It was running earlier but is not answering now.':'Not started yet.'}</small></div>`;
  const mx=Math.max(1,...s.leaders.map(l=>l.balance||0)),pc=s.day!=null?Math.min(100,s.day/s.days*100):0;
  return`<div class="tnh"><div><label>Day</label><b class="num">${s.day!=null?s.day:'—'}<small> of ${s.days}</small></b></div><div><label>Above ${usd0(s.start)}</label><b class="num g">${s.above!=null?s.above.toLocaleString():'—'}<small>${s.n?' of '+s.n.toLocaleString():''}</small></b></div><div><label>Busted</label><b class="num r">${s.busts!=null?s.busts.toLocaleString():'—'}</b></div></div>
- <div class="tnp"><u style="width:${pc.toFixed(1)}%"></u></div><div class="pt">Top 10 balances</div>`+(s.leaders.length?s.leaders.slice(0,10).map((l,i)=>{const up=l.balance>=s.start,c=up?'g':'r';
+ <div class="tnp"><u style="width:${pc.toFixed(1)}%"></u></div><div class="pt">Top 10 balances</div>`+(s.leaders.length?s.leaders.slice(0,10).map((l,i)=>{const c=l.balance>s.start+.004?'g':l.balance<s.start-.004?'r':'f';
   return`<div class="lr${i<3?' t3':''}"><span class="rk">${i+1}</span><span class="nm">${esc(l.name)}</span><span class="br"><u class="${c}" style="width:${Math.max(2,l.balance/mx*100).toFixed(1)}%"></u></span><span class="bl num ${c}">${usd0(l.balance)}</span></div>`}).join('')+'<div class="pn2">The top 3 are the ones whose trades show up in the Live trades feed.</div>':'<div class="pw"><small>No balances yet.</small></div>')}
 function renderPanels(){for(const k of['m','t']){const el=$('pnl-'+k);if(!el)continue;const h=panelHTML(k);if(el._h!==h){el._h=h;el.innerHTML=h}}}
 
