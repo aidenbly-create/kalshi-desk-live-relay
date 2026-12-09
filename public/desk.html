@@ -1985,8 +1985,10 @@ function tipHTML(n){const f=info(n);let h=`<div class="k" style="--c:${n.acc}"><
 /* ---- hover / select / open ---- */
 let HOV=null,SEL=null,mx=0,my=0,busy=false,inDesk=null;
 function lit(n2){for(const q of NODES){const on=q===n2;q.L.classList.toggle('hov',on&&q===HOV);q.L.classList.toggle('sel',on&&q===SEL);q.beam.material.uniforms.uI.value=on?1.4:.6;q.halo.material.opacity=on?.5:.12}}
-function hover(n){if(HOV===n)return;HOV=n;lit(n||SEL);cv.classList.toggle('hot',!!n);if(n){TIP.innerHTML=tipHTML(n);TIP.classList.add('on')}else if(!SEL)TIP.classList.remove('on')}
-function select(n){SEL=n;root.classList.toggle('tip',!!n);lit(n);if(n){TIP.innerHTML=tipHTML(n);TIP.classList.add('on');TIP.querySelector('.go').onclick=e=>{e.stopPropagation();open(n)}}else TIP.classList.remove('on')}
+function hover(n){if(HOV===n)return;HOV=n;lit(n||SEL);cv.classList.toggle('hot',!!n);if(n){setTip(n);TIP.classList.add('on')}else if(!SEL)TIP.classList.remove('on')}
+function setTip(n){const h=tipHTML(n);if(TIP._h!==h){TIP._h=h;TIP.innerHTML=h}}
+TIP.addEventListener('click',e=>{if(e.target.closest('.go')&&SEL){e.stopPropagation();open(SEL)}});
+function select(n){SEL=n;root.classList.toggle('tip',!!n);lit(n);if(n){setTip(n);TIP.classList.add('on')}else TIP.classList.remove('on')}
 function choose(n){JV.audioInit();if(MOB&&SEL!==n){select(n);return}open(n)}
 function open(n){if(busy)return;busy=true;select(null);hover(null);ctl.autoRotate=false;JV.whoosh();JV.play('o_'+n.k);
  const head=n.pos.clone().setY(n.pos.y+FH*.62),dir=camera.position.clone().sub(head).setY(0).normalize(),pos=head.clone().add(dir.multiplyScalar(3.4)).add(new THREE.Vector3(0,.35,0));
@@ -2038,7 +2040,7 @@ function tick(){const boxes=[];const items=NODES.map(n=>{v3.copy(n.pos).setY(n.p
   const show=!hit||n===HOV||n===SEL;if(show)boxes.push(bx);L.style.transform=`translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px) translate(0,-100%)`;L.style.opacity=show?String(Math.max(.6,Math.min(1,1.35-it.d/110))):'0';L.style.pointerEvents=show?'auto':'none'}
  if(HOV&&!MOB){const tw=TIP.offsetWidth,th=TIP.offsetHeight;let x=mx+18,y=my+16;if(x+tw>W-10)x=mx-tw-18;if(y+th>H-10)y=my-th-16;TIP.style.transform=`translate(${x}px,${y}px)`}}
 function refresh(){const S=window.JVS;if(!JV.greet&&JV.booted&&(S||JV.voiceDoc))JV.greetLine();for(const n of NODES){if(n.L.offsetWidth)n.lw=n.L.offsetWidth;const f=info(n);n.I.innerHTML=f?f.sub:'connecting'}
- if(HOV)TIP.innerHTML=tipHTML(HOV);if(SEL){TIP.innerHTML=tipHTML(SEL);TIP.querySelector('.go').onclick=e=>{e.stopPropagation();open(SEL)}}
+ if(HOV)setTip(HOV);if(SEL)setTip(SEL);
  $('jvgr').textContent=JV.greet||'Jarvis online';$('jvlv').innerHTML=S?`${S.ok} of ${S.n} desks live · <span class="${cl(S.tpl)}">${usd(S.tpl,1)}</span> today · ${S.ttr} trades`:'connecting to desks…'}
 setInterval(()=>{if(JV.on)refresh()},1000);
 /* picking: screen distance to each figure (+ the bottom of its pillar) */
