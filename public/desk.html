@@ -399,14 +399,14 @@ body.v-trades #live{display:flex;grid-area:live}body.v-trades #dlist{display:fle
 @media (min-width:901px) and (max-width:1250px){#lv-sum{grid-template-columns:repeat(2,1fr)}}
 
 /* ===== task 3: bot team (x), master bot (m), 1,000-strategy tournament (t) ===== */
-:root{--x:#f5e663;--m:#dfe3ee;--t:#ff8fb5;--d:#3dffa8}
+:root{--x:#f5e663;--m:#dfe3ee;--t:#ff8fb5;--d:#3dffa8;--w:#7df9ff}
 body.v-overview #hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1.05fr) repeat(3,minmax(0,.9fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-template-areas:"k core p b x" "k core n s m" "k core t dd dd"}
-.desk[data-d=x]{grid-area:x}.desk[data-d=m]{grid-area:m}.desk[data-d=t]{grid-area:t}.desk[data-d=d]{grid-area:dd}
-body.v-x #hero,body.v-m #hero,body.v-t #hero,body.v-d #hero{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-areas:"d ch" "d ch"}
+.desk[data-d=x]{grid-area:x}.desk[data-d=m]{grid-area:m}.desk[data-d=t]{grid-area:t}.desk[data-d=d]{grid-area:dd}.desk[data-d=w]{grid-area:k}/* Powell 10am takes the old Kalshi column (2026-12-09) */
+body.v-x #hero,body.v-m #hero,body.v-t #hero,body.v-d #hero,body.v-w #hero{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-areas:"d ch" "d ch"}
 body.v-x #core3d,body.v-m #core3d,body.v-t #core3d,body.v-d #core3d,body.v-x .desk,body.v-m .desk,body.v-t .desk,body.v-d .desk{display:none}
-body.v-x .desk[data-d=x]{display:block;grid-area:d}body.v-m .desk[data-d=m],body.v-t .desk[data-d=t],body.v-d .desk[data-d=d]{display:flex;grid-area:d}
+body.v-x .desk[data-d=x]{display:block;grid-area:d}body.v-m .desk[data-d=m],body.v-t .desk[data-d=t],body.v-d .desk[data-d=d],body.v-w .desk[data-d=w]{display:flex;grid-area:d}
 body.v-x #charts,body.v-m #charts,body.v-t #charts,body.v-d #charts{display:flex}
-.desk[data-d=x] .cnt,.desk[data-d=m] .cnt,.desk[data-d=t] .cnt,.desk[data-d=d] .cnt{display:none}.desk[data-d=x] .dh .row1 em,.desk[data-d=m] .dh .row1 em,.desk[data-d=t] .dh .row1 em,.desk[data-d=d] .dh .row1 em{display:none}
+.desk[data-d=x] .cnt,.desk[data-d=m] .cnt,.desk[data-d=t] .cnt,.desk[data-d=d] .cnt,.desk[data-d=w] .cnt{display:none}.desk[data-d=x] .dh .row1 em,.desk[data-d=m] .dh .row1 em,.desk[data-d=t] .dh .row1 em,.desk[data-d=d] .dh .row1 em{display:none}
 .desk.pn{display:flex;flex-direction:column}
 .desk.pn canvas.gv,.desk.pn .zbtn,.desk.pn .cnt{display:none}
 .desk.pn .dh{position:relative;background:none;flex:none;padding-bottom:6px}
@@ -444,7 +444,8 @@ body.v-d .mtr .mtl>b{font-size:52px}
  body.v-overview #core3d{display:none}
  body.v-overview #hero{grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr));grid-template-areas:"k p b x" "k n s m" "k t dd dd"}
 }
-body.v-t #hero,body.v-d #hero{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"d"}body.v-t #charts,body.v-d #charts{display:none}body.v-t .pbody>*,body.v-d .pbody>*{max-width:980px}
+body.v-t #hero,body.v-d #hero,body.v-w #hero{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"d"}body.v-t #charts,body.v-d #charts,body.v-w #charts{display:none}body.v-t .pbody>*,body.v-d .pbody>*,body.v-w .pbody>*{max-width:980px}
+.desk[data-d=w] .pbody{overflow:auto;min-height:0}
 .tnh{display:none}body.v-t .tnh{display:grid}body.v-t .desk[data-d=t] .stats{display:none}
 body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;padding:7px 0}body.v-t .tnh b{font-size:26px}body.v-t .pn2,body.v-m .pn2{font-size:13px}
 @media (min-width:901px) and (max-width:1900px){.desk[data-d=x] .dspk,.desk[data-d=m] .dspk,.desk[data-d=t] .dspk,.desk[data-d=d] .dspk{display:none}.desk[data-d=x] .stats,.desk[data-d=m] .stats,.desk[data-d=t] .stats,.desk[data-d=d] .stats{gap:12px}.desk[data-d=x] .st span,.desk[data-d=m] .st span,.desk[data-d=t] .st span,.desk[data-d=d] .st span{font-size:13.5px}.desk[data-d=x] .st.eq span,.desk[data-d=m] .st.eq span,.desk[data-d=t] .st.eq span,.desk[data-d=d] .st.eq span{font-size:17px}}
@@ -658,6 +659,7 @@ JV.showGalaxy=JV.showGalaxy||function(){};
  <a data-go="m"><span class="d" style="background:var(--m)"></span>Master bot<span class="n" id="nm">–</span></a>
  <a data-go="t"><span class="d" style="background:var(--t)"></span>Strategy tournament<span class="n" id="nt">–</span></a>
  <a data-go="d"><span class="d" style="background:var(--d)"></span>Desk300 · $300/day goal<span class="n" id="nd">–</span></a>
+ <a data-go="w"><span class="d" style="background:var(--w)"></span>Powell 10am · $5k paper<span class="n" id="nw">–</span></a>
  <a data-go="charts"><span class="d" style="background:#c9b8ff"></span>Charts</a>
  <div class="sec">Filter</div>
  <a data-cmd="open"><span class="d" style="background:#fff"></span>Open positions<span class="n" id="nopen">–</span></a>
@@ -678,6 +680,7 @@ JV.showGalaxy=JV.showGalaxy||function(){};
    <button data-view="m" title="Master bot  8"><span class="dt" style="background:var(--m);color:var(--m)"></span></button>
    <button data-view="t" title="Strategy tournament  9"><span class="dt" style="background:var(--t);color:var(--t)"></span></button>
    <button data-view="d" title="Desk300 ($300/day goal)"><span class="dt" style="background:var(--d);color:var(--d)"></span></button>
+   <button data-view="w" title="Powell 10am ($5k paper account)"><span class="dt" style="background:var(--w);color:var(--w)"></span></button>
    <button data-view="charts" title="Charts  G"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16"/><path d="m5 15 4-5 4 3 6-7"/></svg></button>
    <button id="rpal" title="Command palette  ⌘K"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   </div>
@@ -731,6 +734,7 @@ JV.showGalaxy=JV.showGalaxy||function(){};
     <button data-tab="m"><span class="d" style="background:var(--m)"></span>Master <em id="tm">–</em></button>
     <button data-tab="t"><span class="d" style="background:var(--t)"></span>Tourney <em id="tt">–</em></button>
     <button data-tab="d"><span class="d" style="background:var(--d)"></span>Desk300 <em id="td">–</em></button>
+    <button data-tab="w"><span class="d" style="background:var(--w)"></span>Powell <em id="tw">–</em></button>
    </nav>
    <div id="desks"></div>
    <section id="charts" class="glass">
@@ -755,7 +759,7 @@ JV.showGalaxy=JV.showGalaxy||function(){};
   <div id="legend2" class="glass">
 <div><i style="background:var(--p)"></i>Kalshi perps</div>
    <div><i style="background:var(--b)"></i>Daily Edge Book</div>
-   <div><i style="background:var(--n)"></i>Nasdaq Momentum</div><div><i style="background:var(--s)"></i>Strategy-search book</div><div><i style="background:var(--x)"></i>Bot team ($1,000 life)</div><div><i style="background:var(--m)"></i>Master bot</div><div><i style="background:var(--t)"></i>Strategy tournament</div><div><i style="background:var(--d)"></i>Desk300 ($300/day goal)</div><div><i style="background:#b9a8ff"></i>Signal</div>
+   <div><i style="background:var(--n)"></i>Nasdaq Momentum</div><div><i style="background:var(--s)"></i>Strategy-search book</div><div><i style="background:var(--x)"></i>Bot team ($1,000 life)</div><div><i style="background:var(--m)"></i>Master bot</div><div><i style="background:var(--t)"></i>Strategy tournament</div><div><i style="background:var(--d)"></i>Desk300 ($300/day goal)</div><div><i style="background:var(--w)"></i>Powell 10am ($5k paper)</div><div><i style="background:#b9a8ff"></i>Signal</div>
    <div><i style="background:var(--g)"></i>Winning trade</div><div><i style="background:var(--r)"></i>Losing trade</div>
    <div><i class="ring"></i>Open (pulsing)</div><div><i class="flow"></i>Data flowing</div>
   </div>
@@ -801,8 +805,9 @@ const FIX={BTC:'#ff8a00',ETH:'#5b8cff',SOL:'#a64dff',XRP:'#00e5ff',DOGE:'#ffd400
  TECH100:'#ff2bd6',US500:'#c86bff',GOLD:'#ffd400',SILVER:'#cfe3ff',SPY:'#00e5ff',QQQ:'#ff2bd6',BTCP:'#ff8a00',SSO:'#7ff0ff',QLD:'#ff7be0',MNQ:'#d9b8ff'};
 const colOf=g=>FIX[g]||hcol(g);
 const SIGC='#b9a8ff',WIN='#3dffa0',LOSS='#ff4d7a',FLAT='#9a9aa3';
-const DESKS={k:{name:'KALSHI EVENTS',short:'Kalshi',sub:'event contracts · 15m crypto',acc:'#00e5ff'},p:{name:'KALSHI PERPS',short:'Perps',sub:'indices · metals · 5x',acc:'#ff2bd6'},o:{name:'0DTE OPTIONS',short:'0DTE',sub:'SPY · QQQ same-day',acc:'#ffb000'},b:{name:'EDGE BOOK',short:'Book',sub:'SSO · QLD 2x · 5 daily signals',acc:'#b6ff3d'},n:{name:'NAM MOMENTUM',short:'NAM',sub:'1 MNQ · noise-area · intraday',acc:'#a05cff'},s:{name:'STRATEGY BOOK',short:'Strategy',sub:'7 sleeves · stocks · ETFs · crypto',acc:'#ff6a3d'},x:{name:'BOT TEAM',short:'Team',sub:'\$1,000 life · X1/X3 0DTE',acc:'#f5e663'},m:{name:'MASTER BOT',short:'Master',sub:'splits the money across desks',acc:'#dfe3ee'},t:{name:'TOURNAMENT',short:'Tourney',sub:'1,000 strategies · 30 days',acc:'#ff8fb5'},d:{name:'DESK300',short:'Desk300',sub:'\$500 → \$300/day · MNQ + condors',acc:'#3dffa8'},w:{name:'POWELL 10AM (PAPER)',short:'Powell',sub:'live paper learner · 10 rule variants · MNQ + MES',acc:'#7df9ff'}};
-const KEYS=['p','b','n','s','x','m','t','d'];   // 2026-12-09: Kalshi Events 'k' removed at AJ's request
+const DESKS={k:{name:'KALSHI EVENTS',short:'Kalshi',sub:'event contracts · 15m crypto',acc:'#00e5ff'},p:{name:'KALSHI PERPS',short:'Perps',sub:'indices · metals · 5x',acc:'#ff2bd6'},o:{name:'0DTE OPTIONS',short:'0DTE',sub:'SPY · QQQ same-day',acc:'#ffb000'},b:{name:'EDGE BOOK',short:'Book',sub:'SSO · QLD 2x · 5 daily signals',acc:'#b6ff3d'},n:{name:'NAM MOMENTUM',short:'NAM',sub:'1 MNQ · noise-area · intraday',acc:'#a05cff'},s:{name:'STRATEGY BOOK',short:'Strategy',sub:'7 sleeves · stocks · ETFs · crypto',acc:'#ff6a3d'},x:{name:'BOT TEAM',short:'Team',sub:'\$1,000 life · X1/X3 0DTE',acc:'#f5e663'},m:{name:'MASTER BOT',short:'Master',sub:'splits the money across desks',acc:'#dfe3ee'},t:{name:'TOURNAMENT',short:'Tourney',sub:'1,000 strategies · 30 days',acc:'#ff8fb5'},d:{name:'DESK300',short:'Desk300',sub:'\$500 → \$300/day · MNQ + condors',acc:'#3dffa8'},w:{name:'POWELL 10AM (PAPER)',short:'Powell',sub:'\$5,000 paper account · MNQ risk-sized · 10am rejection block',acc:'#7df9ff'}};
+const KEYS=['p','b','n','s','x','m','t','d','w'];   // 'w' Powell 10am paper account added 2026-12-09 (AJ: "go all in on Powell")
+//   // 2026-12-09: Kalshi Events 'k' removed at AJ's request
 const META={m:1,t:1,d:1,w:1},AGGK=KEYS.filter(k=>!META[k]);   // m / t are virtual (allocator + tournament): shown, but never added into totals
 const isMobile=()=>matchMedia('(max-width:900px)').matches;
 function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
@@ -1295,9 +1300,43 @@ function deskPanel(s){
  ${pos?`<div class="pt">Holding now</div>${pos}`:''}
  <div class="pt">Backtest odds (real history, paper)</div><div class="pn2">Hit a $300/day 20-day average: <b>${pc(b1.p90)}</b> within 90 days, <b>${pc(b1.p365)}</b> within a year (all legs, 2023+) · <b>${pc(b2.p90)}</b> / <b>${pc(b2.p365)}</b> (futures only, 2016+). Each life busts about <b>${pc(b2.bust)}–${pc(b1.bust)}</b> of the time, then it restarts at $500.</div>
  <div class="pn2" style="margin-top:6px">${esc(s.sizing||'')}</div>`}
-const PW={m:'#pnl-m',t:'#pnl-t',d:'#pnl-d'};
+/* ---------- POWELL (w): $5,000 PAPER account following one pre-declared 10am rejection-block rule on MNQ (risk-sized), plus the 1-lot rule lab.
+   Panel desk (not in the combined totals). Source: /workspace/futures-desk/powell-live -> r3push/pusher_powell.py -> /push-powell -> GET powell/state ---------- */
+const POW={
+ desk(j){if(!j||typeof j!=='object')return null;const num=R3.num,now=Date.now()/1000,st=j.state;
+  const base={key:'w',virtual:1,up:j.up!==false&&!!st,err:j.err,seen:!!j.seen,pushTs:num(j.ts)||now,sess:etDate(),events:[],next:[],open:[],closed:[],fills:[],series:[],data:{},ts:now};
+  if(!st||typeof st!=='object')return Object.assign(base,{stub:true,eq:null,start:5000});
+  const ser=(Array.isArray(st.curve)?st.curve:[]).filter(p=>Array.isArray(p)).map(p=>[R3.isoT(p[0]),num(p[1])]).filter(p=>p[0]&&p[1]!=null);
+  const arr=v=>Array.isArray(v)?v:[];
+  return Object.assign(base,{eq:num(st.equity_live)!=null?num(st.equity_live):num(st.equity),eqReal:num(st.equity),start:num(st.start)||5000,today:num(st.today_pnl)||0,trades:num(st.trades)||0,wins:num(st.wins)||0,losses:num(st.losses)||0,
+   rule:st.rule||'',sizing:st.sizing||{},openPos:st.open&&typeof st.open==='object'?st.open:null,ledger:arr(st.ledger),lv:st.levels||{},vix:num(st.vix),news:arr(st.news),cands:arr(st.candidates),vars:arr(st.variants),sc:st.scorecard||{},phase:st.phase||'',day:st.day,series:ser,ts:num(st.ts)||now})},
+ metrics(s){if(!s)return null;const age=Date.now()/1000-s.pushTs;let status;
+  if(s.stub)status=['wait',s.seen?'POWELL OFFLINE':'NOT STARTED YET'];else if(age>120)status=['bad','STALE '+dur(age)];else if(!s.up)status=['bad','LEARNER OFFLINE'];else status=['live','PAPER · '+(s.phase||'live').toUpperCase()];
+  return{eq:s.stub?null:s.eq,today:s.stub?null:s.today,start:s.start,win:null,w:s.wins||0,l:s.losses||0,wl:'',open:s.stub?0:(s.openPos?1:0),risk:0,trades:s.trades||0,status,series:s.series,ok:!s.stub&&age<=120&&s.up,idle:true,closedN:s.trades||0,optional:true,virtual:true}}
+};
+function specW(k,s){const N=[],L=[],D=[],acc=DESKS.w.acc;
+ N.push({id:'core',type:'core',label:'POWELL',c:acc,r:15,q:-900,search:'powell 10am rejection block paper account mnq',title:'Powell 10am paper account',sub:s.stub?'waiting to start':'rule '+s.rule,rows:[R('Balance',s.eq!=null?usd(s.eq):null),R('Today',s.stub?null:usdS(s.today,1)),R('Trades',s.stub?null:s.trades)],note:s.stub?'The Powell learner is not publishing yet.':'PAPER ONLY. No broker orders.'});
+ return{nodes:N,links:L,dust:D}}
+function powellPanel(s){
+ if(!s||s.stub)return`<div class="pw"><b>Waiting for the Powell learner</b>The $5,000 paper account and the 10am rule lab show up here the moment it publishes.<small>${s&&s.seen?'It was running earlier but is not answering now.':'Not started yet.'}</small></div>`;
+ const f=v=>v==null?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:2}),lv=s.lv||{},sz=s.sizing||{},o=s.openPos;
+ const pos=o?`<div class="lr"><span class="rk"></span><span class="nm">${o.side==='BUY'?'LONG':'SHORT'} ${o.contracts} MNQ from ${f(o.entry)} · stop ${f(o.stop)} · risking ${usd0(o.risk_usd)}</span><span></span><span class="bl num ${cls(o.mtm_usd)}">${usd(o.mtm_usd,1)}</span></div>`:'';
+ const led=s.ledger.slice(-6).reverse().map(r=>`<div class="lr"><span class="rk">${esc(String(r.day||'').slice(5))}</span><span class="nm">${esc(r.side)} ${r.contracts} MNQ · ${esc(r.status==='closed'?(r.exit_kind||'')+' '+(r.pts>=0?'+':'')+Number(r.pts||0).toFixed(1)+' pts':r.status==='skipped'?'skipped: '+(r.why||''):'open')}</span><span></span><span class="bl num ${cls(r.pnl)}">${r.pnl!=null?usd(r.pnl,1):'—'}</span></div>`).join('');
+ const cands=s.cands.map(c=>`<div class="pn2">${esc(c.inst)} ${esc(c.side)} rejection block ${esc(c.time||'')} · wick ${esc(String(c.wick))} pts${c.sw930?' · swept 9:30 range':''}${c.swpd?' · swept PDH/PDL':''}</div>`).join('');
+ const vars=s.vars.map(v=>`<div class="lr"><span class="rk">${esc(v.inst)}</span><span class="nm">${esc(String(v.v).replace(/_/g,' '))} · ${esc(v.side)} ${f(v.entry)} ${v.status==='closed'?'· '+esc(v.kind||''):'· open'}</span><span></span><span class="bl num ${cls(v.usd)}">${v.usd!=null?usd(v.usd,1):'—'}</span></div>`).join('');
+ return`<div class="dnh"><div><label>Balance</label><b class="num">${usd(s.eq)}</b></div><div><label>Today</label><b class="num ${cls(s.today)}">${usd(s.today,1)}</b></div><div><label>Since ${usd0(s.start)}</label><b class="num ${cls(s.eq-s.start)}">${usdS(s.eq-s.start,1)}</b></div></div>
+ <div class="dnh"><div><label>Trades</label><b class="num">${s.trades}<small> · ${s.wins}W ${s.losses}L</small></b></div><div title="risk per trade as % of balance"><label>Risk / trade</label><b class="num">${sz.risk_pct!=null?(sz.risk_pct*100).toFixed(0)+'%':'—'}<small> max ${sz.max_contracts||'—'} MNQ</small></b></div><div><label>VIX</label><b class="num">${s.vix!=null?s.vix.toFixed(1):'—'}</b></div></div>
+ ${pos?`<div class="pt">Holding now</div>${pos}`:''}
+ <div class="pt">Today's map (NQ points)</div><div class="pn2">Last ${f(lv.last)} (${esc(lv.last_bar||'')}) · 10:00 line ${f(lv.line_10am)} · 9:30–10:00 ${f(lv.l930)}–${f(lv.h930)} (${lv.trend_930_1000!=null?(lv.trend_930_1000>=0?'+':'')+Number(lv.trend_930_1000).toFixed(0)+' pts':'—'}) · prior day ${f(lv.PDL)}–${f(lv.PDH)} · overnight ${f(lv.ONL)}–${f(lv.ONH)}</div>
+ ${s.news.length?`<div class="pn2">News today: ${esc(s.news.join(', '))}</div>`:''}
+ <div class="pt">Setups seen today</div>${cands||'<div class="pn2">No rejection block yet. It looks from 10:00 to about 11:15 ET.</div>'}
+ ${led?`<div class="pt">Account trades</div>${led}`:''}
+ ${vars?`<div class="pt">Rule lab (1 contract each, learning only)</div>${vars}`:''}
+ <div class="pt">What it has learned</div><div class="pn2">${s.sc.consistent!=null?`${s.sc.consistent} of ${s.sc.rows} feature checks hold up on both the tuning years and the 2025–26 holdout.`:'Scorecard not built yet.'} The account follows <b>${esc(s.rule)}</b>; the backtest has not shown an edge yet, so treat this as a paper experiment.</div>`}
+const PW={m:'#pnl-m',t:'#pnl-t',d:'#pnl-d',w:'#pnl-w'};
 function panelHTML(k){const s=S[k];
  if(k==='d')return deskPanel(s);
+ if(k==='w')return powellPanel(s);
  if(k==='m'){if(!s||s.stub)return`<div class="pw"><b>Waiting for the master bot</b>It decides how much money each desk gets. Its allocation shows up here the moment it starts.<small>${s&&s.seen?'It was running earlier but is not answering now.':'Not started yet.'}</small></div>`;
   const rows=s.alloc.map(a=>{const c=a.desk&&DESKS[a.desk]?DESKS[a.desk].acc:colOf(a.key),d=a.prev!=null?Math.round((a.w-a.prev)*100):0;
    return`<div class="al" title="${esc(a.why||'')}"><i style="background:${c};box-shadow:0 0 8px ${c}"></i><span class="nm">${esc(a.name||a.key)}</span><span class="br"><u style="width:${Math.max(1.5,a.w*100).toFixed(1)}%;background:${c}"></u></span><span class="pc num">${Math.round(a.w*100)}%${d?`<sup>${d>0?'+':'−'}${Math.abs(d)}</sup>`:''}</span><span class="dl2 num">${a.usd!=null?usd0(a.usd):''}</span></div>`}).join('');
@@ -1308,7 +1347,7 @@ function panelHTML(k){const s=S[k];
  return`<div class="tnh"><div><label>Day</label><b class="num">${s.day!=null?s.day:'—'}<small> of ${s.days}</small></b></div><div><label>Above ${usd0(s.start)}</label><b class="num g">${s.above!=null?s.above.toLocaleString():'—'}<small>${s.n?' of '+s.n.toLocaleString():''}</small></b></div><div><label>Busted</label><b class="num r">${s.busts!=null?s.busts.toLocaleString():'—'}</b></div></div>
  <div class="tnp"><u style="width:${pc.toFixed(1)}%"></u></div><div class="pt">Top 10 balances</div>`+(s.leaders.length?s.leaders.slice(0,10).map((l,i)=>{const c=l.balance>s.start+.004?'g':l.balance<s.start-.004?'r':'f';
   return`<div class="lr${i<3?' t3':''}"><span class="rk">${i+1}</span><span class="nm">${esc(l.name)}</span><span class="br"><u class="${c}" style="width:${Math.max(2,l.balance/mx*100).toFixed(1)}%"></u></span><span class="bl num ${c}">${usd0(l.balance)}</span></div>`}).join('')+'<div class="pn2">The top 3 are the ones whose trades show up in the Live trades feed.</div>':'<div class="pw"><small>No balances yet.</small></div>')}
-function renderPanels(){for(const k of['m','t','d']){const el=$('pnl-'+k);if(!el)continue;const h=panelHTML(k);if(el._h!==h){el._h=h;el.innerHTML=h}}}
+function renderPanels(){for(const k of['m','t','d','w']){const el=$('pnl-'+k);if(!el)continue;const h=panelHTML(k);if(el._h!==h){el._h=h;el.innerHTML=h}}}
 
 /* ---------- Live Trades feed ----------
    One merged, plain-English list of what every desk is doing. Source: box pusher_trades.py -> POST /push-trades -> GET trades/state =
@@ -1366,7 +1405,7 @@ function tfRender(){const el=$('lv-list');if(!el)return;let doc=TF.doc;const now
   <div class="lt net"><label>Net P&amp;L today</label><b class="num ${cls(net)}">${usd(net,1)}</b><small>closed ${usd(real,1)}${ho.length?' · holding '+(unrN?usd(unr,1):'—'):''}</small></div>`;
  // filter chips
  const cnt={};for(const e of evAll)cnt[e.desk]=(cnt[e.desk]||0)+1;
- const chips=[['all','All desks',evAll.filter(e=>!META[e.desk]).length,'#f4f5f8']].concat(KEYS.concat(['w']).map(k=>[k,CHIPN[k]||FEEDN[k],cnt[k]||0,DESKS[k].acc]));   // 'w' Powell paper learner: feed-only virtual desk (2026-12-09)
+ const chips=[['all','All desks',evAll.filter(e=>!META[e.desk]).length,'#f4f5f8']].concat(KEYS.map(k=>[k,CHIPN[k]||FEEDN[k],cnt[k]||0,DESKS[k].acc]));   // 'w' Powell paper learner: feed-only virtual desk (2026-12-09)
  const csig=chips.map(c=>c[0]+c[2]).join()+f;if($('lv-chips').dataset.sig!==csig){$('lv-chips').dataset.sig=csig;
   $('lv-chips').innerHTML=chips.map(([k,n,c,col])=>`<button data-f="${k}" class="${f===k?'on':''}">${k==='all'?'':`<i style="background:${col};box-shadow:0 0 8px ${col}"></i>`}${esc(n)}<em>${c}</em></button>`).join('')}
  // holdings
@@ -1392,7 +1431,8 @@ function renderDeskList(){const el=$('dlist');if(!el||!el.offsetParent)return;le
   if(k==='m'){const s=S.m,lv=s&&!s.stub;v=lv&&s.eq!=null?usd(s.eq):'—';sub=m?esc(m.status[1])+' · not in the total':'connecting…';t=lv?s.alloc.length+' sleeves':'';tc='m'}
   if(k==='t'){const s=S.t,lv=s&&!s.stub;v=lv&&s.day!=null?'Day '+s.day+' of '+s.days:'—';sub=m?esc(m.status[1])+' · not in the total':'connecting…';t=lv&&s.above!=null?s.above.toLocaleString()+' above '+usd0(s.start):'';tc='m'}
   if(k==='d'){const s=S.d,lv=s&&!s.stub;v=lv?usdS(s.avg20,0)+' /day':'—';sub=m?esc(m.status[1])+' · not in the total':'connecting…';t=lv?'goal '+usd0(s.goal):'';tc=lv?cls(s.avg20):'m'}
-  return`<div class="dl glass" data-k="${k}"><span class="d" style="background:${D.acc};box-shadow:0 0 10px ${D.acc}"></span><b>${esc(D.short==='NAM'?'Momentum':D.short==='Book'?'Daily Book':k==='x'?'Bot team':k==='t'?'Tournament':k==='m'?'Master bot':k==='d'?'Desk300':D.short)}</b><small>${sub}</small><span class="v num">${v}</span><span class="t num ${tc}">${t}</span></div>`}).join('');
+  if(k==='w'){const s=S.w,lv=s&&!s.stub;v=lv?usd(s.eq):'—';sub=m?esc(m.status[1])+' · not in the total':'connecting…';t=lv?usdS(s.today,1)+' today':'';tc=lv?cls(s.today):'m'}
+  return`<div class="dl glass" data-k="${k}"><span class="d" style="background:${D.acc};box-shadow:0 0 10px ${D.acc}"></span><b>${esc(D.short==='NAM'?'Momentum':D.short==='Book'?'Daily Book':k==='x'?'Bot team':k==='t'?'Tournament':k==='m'?'Master bot':k==='d'?'Desk300':k==='w'?'Powell 10am':D.short)}</b><small>${sub}</small><span class="v num">${v}</span><span class="t num ${tc}">${t}</span></div>`}).join('');
  el.innerHTML=`<div class="dl tot glass"><span class="d" style="background:#fff"></span><b>All desks</b><small>${AGGK.length} paper desks</small><span class="v num">${any?usd(teq):'—'}</span><span class="t num ${cls(tpl)}">${any?usdS(tpl,1)+' today':''}</span></div>`+rows}
 $('dlist').addEventListener('click',e=>{const r=e.target.closest('[data-k]');if(r)goView(r.dataset.k)});
 
@@ -1579,7 +1619,7 @@ function sync3D(){if(!window.SCENE3D)return;const out={};for(const k of KEYS){if
  SCENE3D.setData(out)}
 
 /* ---------- render ---------- */
-function render(){M={k:mK(S.k),p:mP(S.p),o:mO(S.o),b:R3.metrics(S.b),n:R3.metrics(S.n),s:SS.metrics(S.s),x:TEAM.metrics(S.x),m:MAS.metrics(S.m),t:TOUR.metrics(S.t),d:DSK.metrics(S.d)};let teq=0,tpl=0,ttr=0,n=0,ok=0,openN=0,closedN=0,W=0,Lc=0,risk=0;
+function render(){M={k:mK(S.k),p:mP(S.p),o:mO(S.o),b:R3.metrics(S.b),n:R3.metrics(S.n),s:SS.metrics(S.s),x:TEAM.metrics(S.x),m:MAS.metrics(S.m),t:TOUR.metrics(S.t),d:DSK.metrics(S.d),w:POW.metrics(S.w)};let teq=0,tpl=0,ttr=0,n=0,ok=0,openN=0,closedN=0,W=0,Lc=0,risk=0;
  for(const k of KEYS){const m=M[k];if(!m){const ch0=$('chip-'+k);ch0.textContent=k==='x'&&TEAMDOWN?'DESK OFFLINE':'CONNECTING…';ch0.className='chip'+(k==='x'&&TEAMDOWN?' bad':'');continue}if(!META[k]){n++;if(m.ok)ok++;
   teq+=m.eq||0;tpl+=m.today||0;ttr+=m.trades||0;openN+=m.open;closedN+=m.closedN;W+=m.w||0;Lc+=m.l||0;risk+=m.risk||0}
   TK[k].eq.set(m.eq);TK[k].td.set(m.today);$('wr-'+k).textContent=m.win!=null?Math.round(m.win*100)+'%':'—';$('wr-'+k).title=m.wl;$('op-'+k).textContent=m.open;
@@ -1624,7 +1664,7 @@ function renderTeamMeta(){const sx=S.x,sm=S.m,st=S.t;
  {const lv=st&&!st.stub;set('td-t',lv&&st.day!=null?st.day+'/'+st.days:'—');set('wr-t',lv&&st.above!=null?st.above.toLocaleString():'—');set('op-t',lv&&st.busts!=null?st.busts.toLocaleString():'—');set('nt',lv?'day '+(st.day!=null?st.day:'?'):'waiting');set('tt',lv?'day '+(st.day!=null?st.day:'?'):'soon')}
  renderPanels()}
 function counts(){for(const k of KEYS){const g=GRAPHS[k];const tr=g.nodes.filter(n=>n.type==='trade').length;$('cnt-'+k).textContent=`${g.nodes.length+g.dust.length} NODES · ${g.hubs.length-1} MARKETS · ${tr} TRADES`}}
-function upd(k){try{const s=S[k];if(!s)return;const fresh=GRAPHS[k].setData(k==='k'?specK(s):k==='p'?specP(s):k==='o'?specO(s):k==='s'?specS(k,s):k==='x'?specX(k,s):k==='m'?specM(k,s):k==='t'?specT(k,s):k==='d'?specD(k,s):specR3(k,s));counts();
+function upd(k){try{const s=S[k];if(!s)return;const fresh=GRAPHS[k].setData(k==='k'?specK(s):k==='p'?specP(s):k==='o'?specO(s):k==='s'?specS(k,s):k==='x'?specX(k,s):k==='m'?specM(k,s):k==='t'?specT(k,s):k==='d'?specD(k,s):k==='w'?specW(k,s):specR3(k,s));counts();
   for(const n of fresh){if(window.SCENE3D)SCENE3D.burst(k+'|'+n.hub);toast(`${n.open?'FILL':'EXIT'} · ${DESKS[k].short.toUpperCase()} · ${n.label}${n.pnl!=null&&!n.open?' '+usd(n.pnl,1):''}`)}
   sync3D()}catch(e){console.error(e)}render();refreshDetails()}
 
@@ -1653,9 +1693,9 @@ function kws(){try{ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+
   else if(m.e==='decisions'&&Array.isArray(m.d)&&S.k){S.k.decisions=(S.k.decisions||[]).concat(m.d).slice(-160)}
   else if(m.e==='paused'||m.e==='budget'){wsOk=false;return}else return;
   S.kAt=Date.now();if(!pend){pend=true;setTimeout(()=>{pend=false;upd('k')},700)}}}
-function loops(){poll('p','perps/state');pollR3();pollTrades();pollSS();pollTeam();pollVirtual('m','master',MAS);pollVirtual('t','tournament',TOUR);pollVirtual('d','desk300',DSK);
+function loops(){poll('p','perps/state');pollR3();pollTrades();pollSS();pollTeam();pollVirtual('m','master',MAS);pollVirtual('t','tournament',TOUR);pollVirtual('d','desk300',DSK);pollVirtual('w','powell',POW);
  setInterval(()=>{if(document.hidden)return;pollR3()},5000);
- setInterval(()=>{if(document.hidden)return;pollTrades()},5000);setInterval(()=>{if(document.hidden)return;pollSS()},6000);setInterval(()=>{if(document.hidden)return;pollTeam()},6000);setInterval(()=>{if(document.hidden)return;pollVirtual('m','master',MAS);pollVirtual('t','tournament',TOUR);pollVirtual('d','desk300',DSK)},9000);
+ setInterval(()=>{if(document.hidden)return;pollTrades()},5000);setInterval(()=>{if(document.hidden)return;pollSS()},6000);setInterval(()=>{if(document.hidden)return;pollTeam()},6000);setInterval(()=>{if(document.hidden)return;pollVirtual('m','master',MAS);pollVirtual('t','tournament',TOUR);pollVirtual('d','desk300',DSK);pollVirtual('w','powell',POW)},9000);
  setInterval(()=>{if(document.hidden)return;poll('p','perps/state')},4000);
  setInterval(()=>{if(document.hidden)return;render()},1000);
  setInterval(()=>{$('clock').textContent=fT.format(new Date())+' ET'},1000)}
@@ -1676,7 +1716,7 @@ function bindMini(){const mc=$('minic');if(!mc)return;mc.addEventListener('click
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2400)}
 function goView(v,quiet){closeSide();if(isMobile()){if(v==='overview'||v==='trades')scrollTo({top:0,behavior:quiet?'auto':'smooth'});else if(v==='charts'){const el=$('charts');scrollTo({top:el.getBoundingClientRect().top+scrollY-($('top').offsetHeight+8),behavior:quiet?'auto':'smooth'})}
   else if(DESKS[v]){FOCUS=v;const box=$('desks'),el=$('desk-'+v);box.scrollTo({left:el.offsetLeft-10,behavior:quiet?'auto':'smooth'});setTab(v);const y=$('tabs').getBoundingClientRect().top+scrollY-$('top').offsetHeight;if(!quiet)scrollTo({top:y,behavior:'smooth'})}setNav(v);return}
- VIEW.view=v;document.body.classList.remove('v-overview','v-trades','v-charts','v-k','v-p','v-o','v-b','v-n','v-s','v-x','v-m','v-t','v-d');document.body.classList.add('v-'+v);if(DESKS[v])FOCUS=v;setNav(v);
+ VIEW.view=v;document.body.classList.remove('v-overview','v-trades','v-charts','v-k','v-p','v-o','v-b','v-n','v-s','v-x','v-m','v-t','v-d','v-w');document.body.classList.add('v-'+v);if(DESKS[v])FOCUS=v;setNav(v);
  requestAnimationFrame(()=>{for(const k of KEYS){const g=GRAPHS[k];g.resize();if(g.el.offsetParent)g.fit(false)}drawCharts();tfRender();renderDeskList();if(window.SCENE3D)SCENE3D.layout()})}
 function goDesk(k,quiet){if(k==='all'){goView('overview');for(const g of Object.values(GRAPHS))g.fit(true);return}if(isMobile()){goView(k,quiet);return}
  if(VIEW.view!=='overview'&&VIEW.view!==k)goView('overview');FOCUS=k;const el=$('desk-'+k);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),900)}
@@ -1745,7 +1785,7 @@ buildDesks();bindMini();setAccent(ACC,1);mtop();addEventListener('resize',()=>{m
 window.JVD={DESKS,KEYS,META,GRAPHS,FEEDN,get TF(){return TF},get S(){return S}};
 window.addEventListener('scene3d-ready',()=>{sync3D();SCENE3D.setAccent(accHex())});
 const want=(new URLSearchParams(location.search).get('desk')||location.hash.slice(1)||'').toLowerCase();
-const WMAP={trades:'trades',live:'trades',strategy:'s',ss:'s',s:'s',perps:'p',p:'p',options:'o','0dte':'o',o:'o',book:'b',edge:'b',b:'b',nam:'n',momentum:'n',futures:'n',n:'n',team:'x',x:'x',bot:'x',master:'m',m:'m',tournament:'t',tourney:'t',t:'t',desk300:'d',desk:'d',d:'d',charts:'charts'};if(WMAP[want])setTimeout(()=>goView(WMAP[want],1),600);
+const WMAP={trades:'trades',live:'trades',strategy:'s',ss:'s',s:'s',perps:'p',p:'p',options:'o','0dte':'o',o:'o',book:'b',edge:'b',b:'b',nam:'n',momentum:'n',futures:'n',n:'n',team:'x',x:'x',bot:'x',master:'m',m:'m',tournament:'t',tourney:'t',t:'t',desk300:'d',desk:'d',d:'d',powell:'w',w:'w',charts:'charts'};if(WMAP[want])setTimeout(()=>goView(WMAP[want],1),600);
 setTimeout(()=>{if(!window.SCENE3D)document.body.classList.add('no3d')},9000);
 </script>
 <script type="module">
