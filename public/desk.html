@@ -211,7 +211,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;min-height
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const usd=(v,sign)=>{if(v==null||isNaN(v))return'—';const a=Math.abs(v),s=a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return(v<0?'−$':(sign&&v>0?'+$':'$'))+s};
-const usd0=(v,sign)=>{if(v==null||isNaN(v))return'—';const a=Math.round(Math.abs(v)).toLocaleString('en-US');return(v<0?'−$':(sign&&v>0?'+$':'$'))+a};
+const usd0=(v,sign)=>{if(v==null||isNaN(v))return'—';if(Math.round(Math.abs(v))===0)v=0;const a=Math.round(Math.abs(v)).toLocaleString('en-US');return(v<0?'−$':(sign&&v>0?'+$':'$'))+a};
 const cls=v=>v>0.004?'g':v<-0.004?'r':'m';
 const TZ='America/New_York';
 const fT=new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit',second:'2-digit'});
@@ -291,7 +291,7 @@ class Graph{
  bounds(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=(x,y,r)=>{x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r)};
   for(const n of this.nodes)ext(n.x,n.y,n.r+4);if(this.dustByHub)for(const[h,ps]of this.dustByHub){const n=this.map.get(h);if(!n)continue;let m=0;for(const p of ps)m=Math.max(m,p.rad);ext(n.x,n.y,m*.85)}
   if(x0>x1)return[-100,-100,100,100];return[x0,y0,x1,y1]}
- fit(anim){const[x0,y0,x1,y1]=this.bounds();const top=isMobile()?118:(this.key==='k'?96:92),bot=18,pad=18;const w=this.W-pad*2,h=this.H-top-bot;
+ fit(anim){const[x0,y0,x1,y1]=this.bounds();const top=isMobile()?118:(this.key==='k'?96:92),bot=this.padB||18,pad=18;const w=this.W-pad*2,h=this.H-top-bot;
   const k=Math.max(.15,Math.min(2.4,Math.min(w/(x1-x0),h/(y1-y0))));const t=d3.zoomIdentity.translate(this.W/2-(x0+x1)/2*k,top+h/2-(y0+y1)/2*k).scale(k);this.user=false;
   if(anim)this.sel.transition().duration(750).ease(d3.easeCubicInOut).call(this.zoom.transform,t);else this.sel.call(this.zoom.transform,t)}
  zoomBy(f){this.user=true;this.sel.transition().duration(300).call(this.zoom.scaleBy,f)}
@@ -482,7 +482,7 @@ function render(){const M={k:mK(S.k),p:mP(S.p),o:mO(S.o)};let teq=0,tpl=0,ttr=0,
  $('nopen').textContent=openN;$('nclosed').textContent=closedN;
  const live=n===3&&ok>=2;$('pdot').className=live?'':'warn';
  $('ptx').innerHTML=`${live?'LIVE':'PARTIAL'} · <span class="hm">${n} DESKS · </span>${ttr} TRADES TODAY · <span class="${cls(tpl)}">${usd0(tpl,1)}</span>`;
- const io=$('idle-o');if(io){const m=M.o;io.style.display=m&&m.idle?'block':'none';if(m&&m.idle&&S.o.next_open){$('idle-t').textContent='Opens '+fWD.format(new Date(S.o.next_open*1000))+' ET'}}
+ const io=$('idle-o');if(io){const m=M.o;io.style.display=m&&m.idle?'block':'none';const pb=m&&m.idle?(isMobile()?120:105):18;if(GRAPHS.o.padB!==pb){GRAPHS.o.padB=pb;if(!GRAPHS.o.user)GRAPHS.o.fit(true)}if(m&&m.idle&&S.o.next_open){$('idle-t').textContent='Opens '+fWD.format(new Date(S.o.next_open*1000))+' ET'}}
  renderFeed();document.title=`${usd0(teq)} (${usd0(tpl,1)}) · deskcorpus`}
 function counts(){for(const k of['k','p','o']){const g=GRAPHS[k];const tr=g.nodes.filter(n=>n.type==='trade').length;$('cnt-'+k).textContent=`${g.nodes.length+g.dust.length} NODES · ${g.hubs.length-1} MARKETS · ${tr} TRADES`}}
 function upd(k){try{const s=S[k];if(!s)return;GRAPHS[k].setData(k==='k'?specK(s):k==='p'?specP(s):specO(s));counts()}catch(e){console.error(e)}render()}
