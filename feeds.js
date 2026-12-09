@@ -7,7 +7,7 @@
 // To add a feed: append its name to FEEDS below, push to /push-<name>, GET <name>/state.
 const zlib = require('zlib');
 const crypto = require('crypto');
-const FEEDS = ['r3', 'ss', 'trades', 'team', 'master', 'tournament', 'desk300'];
+const FEEDS = ['r3', 'ss', 'trades', 'team', 'master', 'tournament', 'desk300', 'voice'];
 const MAX_MB = Number(process.env.FEEDS_MAX_EGRESS_MB || 5000);
 function attach(server) {
   const SECRET = process.env.PUSH_SECRET || '', ROOT = '/d/' + (process.env.VIEW_TOKEN || '');

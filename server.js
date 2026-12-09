@@ -38,6 +38,9 @@ const INDEX = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8').replace('<he
 const BG = fs.readFileSync(path.join(PUB, 'bg.webp'));
 // Unified 3-desk dashboard (Kalshi events + Kalshi perps + 0DTE) at the token root; the old Kalshi page lives at /classic/.
 const UNIFIED = fs.readFileSync(path.join(PUB, 'desk.html'));
+// JARVIS launcher: pre-rendered voice clips (public/voice/*.mp3), whitelisted at startup.
+const VOICE = {};
+try { for (const f of fs.readdirSync(path.join(PUB, 'voice'))) if (/^[a-z0-9_]+\.mp3$/.test(f)) VOICE[f] = fs.readFileSync(path.join(PUB, 'voice', f)); } catch (_) {}
 const log = (m) => console.log(new Date().toISOString() + ' ' + m);
 const same = (a, b) => {
   const A = Buffer.from(String(a)), B = Buffer.from(String(b));
@@ -110,6 +113,7 @@ const server = http.createServer((req, res) => {
     if (p === BASE) return send(res, 301, '', 'text/plain', { Location: BASE + '/' });
     if (p === BASE + '/') return addEgress(UNIFIED.length), send(res, 200, UNIFIED, 'text/html; charset=utf-8');
     if (p === BASE + '/bg.webp') return addEgress(BG.length), send(res, 200, BG, 'image/webp', { 'Cache-Control': 'private, max-age=86400' });
+    if (p.startsWith(BASE + '/voice/') && VOICE[p.slice(BASE.length + 7)]) { const b = VOICE[p.slice(BASE.length + 7)]; return addEgress(b.length), send(res, 200, b, 'audio/mpeg', { 'Cache-Control': 'private, max-age=86400' }); }
     if (p === BASE + '/relay') return send(res, 200, JSON.stringify({ viewers: viewers.size, pusher: !!pusher, last_push_age_s: lastPush ? (Date.now() - lastPush) / 1000 : null, egress_mb_month: +(egress.bytes / 1e6).toFixed(1), budget_mb: MAX_EGRESS_MB, month: egress.month }), 'application/json');
     if (p === BASE + '/state') {
       const s = snapshot();
