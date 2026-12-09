@@ -359,7 +359,7 @@ body.v-trades #live{display:flex;grid-area:live}body.v-trades #dlist{display:fle
 .lvsec em{font:600 10.5px var(--mono);font-style:normal;letter-spacing:0;color:var(--mut)}
 #lv-hold{display:flex;flex-direction:column;gap:7px;flex:none;max-height:38vh;overflow-y:auto;scrollbar-width:thin}
 #lv-list{display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;overflow-y:auto;padding-bottom:14px}
-#lv-more{flex:none;align-self:center;border:1px solid var(--gb2);background:rgba(255,255,255,.04);color:#e6e8f0;border-radius:999px;padding:9px 18px;font:650 13px Inter,system-ui,sans-serif;cursor:pointer}
+#lv-more,#lv-moreh{flex:none;align-self:center;border:1px solid var(--gb2);background:rgba(255,255,255,.04);color:#e6e8f0;border-radius:999px;padding:9px 18px;font:650 13px Inter,system-ui,sans-serif;cursor:pointer}
 .tr3{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;padding:11px 14px;border-radius:14px;border:1px solid var(--gb);border-left:3px solid rgba(255,255,255,.2);background:rgba(255,255,255,.022);flex:none}
 .tr3.w{border-left-color:var(--g);background:linear-gradient(90deg,rgba(61,255,160,.075),rgba(255,255,255,.02) 55%)}
 .tr3.l{border-left-color:var(--r);background:linear-gradient(90deg,rgba(255,77,122,.075),rgba(255,255,255,.02) 55%)}
@@ -992,11 +992,11 @@ function tfRender(){const el=$('lv-list');if(!el)return;let doc=TF.doc;const now
  const csig=chips.map(c=>c[0]+c[2]).join()+f;if($('lv-chips').dataset.sig!==csig){$('lv-chips').dataset.sig=csig;
   $('lv-chips').innerHTML=chips.map(([k,n,c,col])=>`<button data-f="${k}" class="${f===k?'on':''}">${k==='all'?'':`<i style="background:${col};box-shadow:0 0 8px ${col}"></i>`}${esc(n)}<em>${c}</em></button>`).join('')}
  // holdings
- $('lv-hh').style.display=ho.length?'':'none';$('lv-hn').textContent=ho.length?ho.length+' open':'';$('lv-hold').innerHTML=ho.map(tfHold).join('');
+ $('lv-hh').style.display=ho.length?'':'none';$('lv-hn').textContent=ho.length?ho.length+' open':'';{const cap=isMobile()&&!TF.holdAll?3:999;$('lv-hold').innerHTML=ho.slice(0,cap).map(tfHold).join('')+(ho.length>cap?`<button id="lv-moreh">Show all ${ho.length} holdings</button>`:'')}
  // warnings from the pusher (a desk's ledger unreadable) – never hides the rest of the feed
  const er=doc&&doc.errors?Object.keys(doc.errors):[];const w=$('lv-warn');w.style.display=er.length?'':'none';w.style.display=(er.length||fb)?'':'none';w.textContent=fb?'The trade history feed is offline, so only closed trades the desks report are shown.':er.length?'Some desks are not reporting trades right now: '+er.map(a=>({k:'Kalshi',p:'Perps',o:'Options',r3:'Book / Momentum',s:'Strategy'}[a]||a)).join(', '):'';
  // event list: only rebuild when something changed
- const lim=isMobile()?12+TF.more*20:400,sig=f+'|'+evAll.length+'|'+(evAll[0]?evAll[0].id:'')+'|'+lim+'|'+(fb?1:0)+'|'+(ev.length);
+ const lim=isMobile()?12+TF.more*20:400,sig=f+'|'+evAll.length+'|'+(evAll[0]?evAll[0].id:'')+'|'+lim+'|'+(fb?1:0)+(doc?'d':'n')+'|'+(ev.length)+'|'+etDate();
  if(sig!==TF.sig){TF.sig=sig;const first=TF.seen==null;const seen=TF.seen||new Set();const rows=ev.slice(0,lim);
   let h=rows.map(e=>tfRow(e,!first&&!seen.has(e.id))).join('');
   if(!doc)h='<div class="lvempty"><b>Connecting…</b>Fetching today\'s trades.</div>';
@@ -1005,6 +1005,7 @@ function tfRender(){const el=$('lv-list');if(!el)return;let doc=TF.doc;const now
   if(ev.length>rows.length)h+=`<button id="lv-more">Show more · ${ev.length-rows.length} older</button>`;
   el.innerHTML=h;for(const e of evAll)seen.add(e.id);TF.seen=seen}}
 $('lv-chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;TF.filter=b.dataset.f;LS.set('dc2_tf',TF.filter);TF.more=0;tfRender()});
+$('lv-hold').addEventListener('click',e=>{if(e.target.id==='lv-moreh'){TF.holdAll=true;tfRender()}});
 $('lv-list').addEventListener('click',e=>{if(e.target.id==='lv-more'){TF.more++;tfRender()}});
 function renderDeskList(){const el=$('dlist');if(!el||!el.offsetParent)return;let teq=0,tpl=0,any=0;
  const rows=KEYS.map(k=>{const m=M[k],D=DESKS[k];if(m){teq+=m.eq||0;tpl+=m.today||0;any=1}
