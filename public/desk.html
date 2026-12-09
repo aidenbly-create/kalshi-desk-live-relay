@@ -1141,7 +1141,7 @@ function tfRender(){const el=$('lv-list');if(!el)return;let doc=TF.doc;const now
  // warnings from the pusher (a desk's ledger unreadable) – never hides the rest of the feed
  const er=doc&&doc.errors?Object.keys(doc.errors):[];const w=$('lv-warn');w.style.display=er.length?'':'none';w.style.display=(er.length||fb)?'':'none';w.textContent=fb?'The trade history feed is offline, so only closed trades the desks report are shown.':er.length?'Some desks are not reporting trades right now: '+er.map(a=>({k:'Kalshi',p:'Perps',o:'Options',r3:'Book / Momentum',s:'Strategy',x:'Bot team',m:'Master',t:'Tournament'}[a]||a)).join(', '):'';
  // event list: only rebuild when something changed
- const lim=isMobile()?12+TF.more*20:400,sig=f+'|'+evAll.length+'|'+(evAll[0]?evAll[0].id:'')+'|'+lim+'|'+(fb?1:0)+(doc?'d':'n')+'+|'+(ev.length)+'|'+etDate()+'|'+(S.t?(S.t.stub?'s':'l'):'x')+(S.m?(S.m.stub?'s':'l'):'x');
+ const lim=isMobile()?12+TF.more*20:400,sig=f+'|'+evAll.length+'|'+(evAll[0]?evAll[0].id:'')+'|'+lim+'|'+(fb?1:0)+(doc?'d':'n')+'|'+(ev.length)+'|'+etDate()+'|'+(S.t?(S.t.stub?'s':'l'):'x')+(S.m?(S.m.stub?'s':'l'):'x');
  if(sig!==TF.sig){TF.sig=sig;const first=TF.seen==null;const seen=TF.seen||new Set();const rows=ev.slice(0,lim);
   let h=rows.map(e=>tfRow(e,!first&&!seen.has(e.id))).join('');
   if(!doc)h='<div class="lvempty"><b>Connecting…</b>Fetching today\'s trades.</div>';
