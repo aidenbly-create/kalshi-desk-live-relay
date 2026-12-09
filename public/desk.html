@@ -780,9 +780,9 @@ const FIX={BTC:'#ff8a00',ETH:'#5b8cff',SOL:'#a64dff',XRP:'#00e5ff',DOGE:'#ffd400
  TECH100:'#ff2bd6',US500:'#c86bff',GOLD:'#ffd400',SILVER:'#cfe3ff',SPY:'#00e5ff',QQQ:'#ff2bd6',BTCP:'#ff8a00',SSO:'#7ff0ff',QLD:'#ff7be0',MNQ:'#d9b8ff'};
 const colOf=g=>FIX[g]||hcol(g);
 const SIGC='#b9a8ff',WIN='#3dffa0',LOSS='#ff4d7a',FLAT='#9a9aa3';
-const DESKS={k:{name:'KALSHI EVENTS',short:'Kalshi',sub:'event contracts · 15m crypto',acc:'#00e5ff'},p:{name:'KALSHI PERPS',short:'Perps',sub:'indices · metals · 5x',acc:'#ff2bd6'},o:{name:'0DTE OPTIONS',short:'0DTE',sub:'SPY · QQQ same-day',acc:'#ffb000'},b:{name:'EDGE BOOK',short:'Book',sub:'SSO · QLD 2x · 5 daily signals',acc:'#b6ff3d'},n:{name:'NAM MOMENTUM',short:'NAM',sub:'1 MNQ · noise-area · intraday',acc:'#a05cff'},s:{name:'STRATEGY BOOK',short:'Strategy',sub:'7 sleeves · stocks · ETFs · crypto',acc:'#ff6a3d'},x:{name:'BOT TEAM',short:'Team',sub:'\$1,000 life · X1/X3 0DTE',acc:'#f5e663'},m:{name:'MASTER BOT',short:'Master',sub:'splits the money across desks',acc:'#dfe3ee'},t:{name:'TOURNAMENT',short:'Tourney',sub:'1,000 strategies · 30 days',acc:'#ff8fb5'},d:{name:'DESK300',short:'Desk300',sub:'\$500 → \$300/day · MNQ + condors',acc:'#3dffa8'}};
+const DESKS={k:{name:'KALSHI EVENTS',short:'Kalshi',sub:'event contracts · 15m crypto',acc:'#00e5ff'},p:{name:'KALSHI PERPS',short:'Perps',sub:'indices · metals · 5x',acc:'#ff2bd6'},o:{name:'0DTE OPTIONS',short:'0DTE',sub:'SPY · QQQ same-day',acc:'#ffb000'},b:{name:'EDGE BOOK',short:'Book',sub:'SSO · QLD 2x · 5 daily signals',acc:'#b6ff3d'},n:{name:'NAM MOMENTUM',short:'NAM',sub:'1 MNQ · noise-area · intraday',acc:'#a05cff'},s:{name:'STRATEGY BOOK',short:'Strategy',sub:'7 sleeves · stocks · ETFs · crypto',acc:'#ff6a3d'},x:{name:'BOT TEAM',short:'Team',sub:'\$1,000 life · X1/X3 0DTE',acc:'#f5e663'},m:{name:'MASTER BOT',short:'Master',sub:'splits the money across desks',acc:'#dfe3ee'},t:{name:'TOURNAMENT',short:'Tourney',sub:'1,000 strategies · 30 days',acc:'#ff8fb5'},d:{name:'DESK300',short:'Desk300',sub:'\$500 → \$300/day · MNQ + condors',acc:'#3dffa8'},w:{name:'POWELL 10AM (PAPER)',short:'Powell',sub:'live paper learner · 10 rule variants · MNQ + MES',acc:'#7df9ff'}};
 const KEYS=['p','b','n','s','x','m','t','d'];   // 2026-12-09: Kalshi Events 'k' removed at AJ's request
-const META={m:1,t:1,d:1},AGGK=KEYS.filter(k=>!META[k]);   // m / t are virtual (allocator + tournament): shown, but never added into totals
+const META={m:1,t:1,d:1,w:1},AGGK=KEYS.filter(k=>!META[k]);   // m / t are virtual (allocator + tournament): shown, but never added into totals
 const isMobile=()=>matchMedia('(max-width:900px)').matches;
 function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1295,7 +1295,7 @@ function renderPanels(){for(const k of['m','t','d']){const el=$('pnl-'+k);if(!el
    HOW TO ADD A DESK: (1) add an adapter in r3push/pusher_trades.py (it emits events + holdings with a short desk key),
    (2) add the key to DESKS/KEYS above and to FEEDN (short name) here, (3) optionally add FEED_LIVE[key] so open holdings show live unrealized P&L
    from that desk's own state (without it the pusher's static unreal value, or "—", is shown). Nothing else in the feed code is desk specific. */
-const FEEDN={k:'Kalshi',p:'Perps',o:'Options',b:'Daily Book',n:'Momentum',s:'Strategy',x:'Bot team',m:'Master',t:'Tournament',d:'Desk300'},CHIPN={m:'Master bot',t:'Tournament top 3'};
+const FEEDN={k:'Kalshi',p:'Perps',o:'Options',b:'Daily Book',n:'Momentum',s:'Strategy',x:'Bot team',m:'Master',t:'Tournament',d:'Desk300',w:'Powell paper'},CHIPN={m:'Master bot',t:'Tournament top 3',w:'Powell 10am (paper)'};
 const FEED_LIVE={
  k:h=>{const s=S.k;if(!s)return null;const p=(s.positions||[]).find(x=>x.tk+'|'+String(x.side).toLowerCase()===h.ref);return p?(p.pnl_net!=null?p.pnl_net:p.pnl):null},
  p:h=>{const s=S.p;if(!s)return null;const p=(s.open||[]).find(x=>String(x.id)===h.ref);return p?p.upnl:null},
@@ -1345,7 +1345,7 @@ function tfRender(){const el=$('lv-list');if(!el)return;let doc=TF.doc;const now
   <div class="lt net"><label>Net P&amp;L today</label><b class="num ${cls(net)}">${usd(net,1)}</b><small>closed ${usd(real,1)}${ho.length?' · holding '+(unrN?usd(unr,1):'—'):''}</small></div>`;
  // filter chips
  const cnt={};for(const e of evAll)cnt[e.desk]=(cnt[e.desk]||0)+1;
- const chips=[['all','All desks',evAll.filter(e=>!META[e.desk]).length,'#f4f5f8']].concat(KEYS.map(k=>[k,CHIPN[k]||FEEDN[k],cnt[k]||0,DESKS[k].acc]));
+ const chips=[['all','All desks',evAll.filter(e=>!META[e.desk]).length,'#f4f5f8']].concat(KEYS.concat(['w']).map(k=>[k,CHIPN[k]||FEEDN[k],cnt[k]||0,DESKS[k].acc]));   // 'w' Powell paper learner: feed-only virtual desk (2026-12-09)
  const csig=chips.map(c=>c[0]+c[2]).join()+f;if($('lv-chips').dataset.sig!==csig){$('lv-chips').dataset.sig=csig;
   $('lv-chips').innerHTML=chips.map(([k,n,c,col])=>`<button data-f="${k}" class="${f===k?'on':''}">${k==='all'?'':`<i style="background:${col};box-shadow:0 0 8px ${col}"></i>`}${esc(n)}<em>${c}</em></button>`).join('')}
  // holdings
