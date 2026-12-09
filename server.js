@@ -199,4 +199,5 @@ process.on('uncaughtException', (e) => log('uncaught ' + (e && e.stack || e)));
 process.on('unhandledRejection', (e) => log('unhandled ' + e));
 process.on('SIGTERM', () => { log('SIGTERM'); server.close(); setTimeout(() => process.exit(0), 500); });
 require('./options').attach(server); // 0DTE options paper desk page, see options.js
+require('./r3').attach(server); // Round-3 paper desks (Daily Edge Book + NAM) feed, see r3.js
 server.listen(PORT, '0.0.0.0', () => log('relay listening on ' + PORT));
