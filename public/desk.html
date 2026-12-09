@@ -545,6 +545,19 @@ body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;paddin
 #jvback{position:fixed;z-index:2147482000;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));height:40px;min-width:44px;padding:0 15px 0 12px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(8,8,9,.72);color:#e4e4e4;font:700 11.5px Manrope,Inter,sans-serif;display:none;align-items:center;gap:8px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #jvback.on{display:flex}#jvback:hover{border-color:rgba(255,255,255,.25)}@media (max-width:900px){#jvback{right:auto;left:max(14px,env(safe-area-inset-left))}}
 #jvback svg{width:16px;height:16px;flex:none}
+/* ---- guided tour (first open only) ---- */
+#jvcap{padding:10px 16px 12px;border-radius:14px;background:radial-gradient(ellipse at center,rgba(0,0,0,.62),rgba(0,0,0,.28) 70%,rgba(0,0,0,0));position:absolute;left:50%;transform:translateX(-50%);bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px));width:min(760px,90vw);text-align:center;pointer-events:none;opacity:0;transition:opacity .5s ease;font:500 clamp(13px,1.25vw,17px) Manrope,sans-serif;line-height:1.45;color:#d6d6d6;text-shadow:0 0 10px #000,0 0 3px #000;z-index:5}
+#jvcap.on{opacity:1}
+#jvcap .tt{display:block;font:800 8.5px Manrope,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#8c8c8c;margin-bottom:6px}
+#jvcap span{opacity:.42;transition:opacity .25s}#jvcap span.on{opacity:1}
+#jv.mob #jvcap{bottom:max(118px,calc(env(safe-area-inset-bottom) + 112px));width:90vw;font-size:14px}
+#jvskipTour,#jvreplay{position:absolute;pointer-events:auto;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(0,0,0,.45);color:#cfcfcf;font:800 8.5px Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;min-height:44px;padding:0 16px;cursor:pointer;opacity:0;transition:opacity .4s;visibility:hidden}
+#jvskipTour.on,#jvreplay.on{opacity:1;visibility:visible}
+#jvskipTour{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+#jvreplay{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+#jv.mob #jvreplay,#jv.mob #jvskipTour{bottom:max(64px,calc(env(safe-area-inset-bottom) + 60px))}
+#jvlisten{position:absolute;left:50%;transform:translateX(-50%);bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px));pointer-events:auto;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:rgba(0,0,0,.55);color:#eee;font:800 9px Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;min-height:44px;padding:0 18px;cursor:pointer;display:none}
+#jvlisten.on{display:block}
 </style>
 <div id="jv" class="gone" aria-label="JARVIS launcher">
  <div id="jvgal"><canvas id="jvcv"></canvas><div id="jvlab"></div>
@@ -552,6 +565,7 @@ body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;paddin
    <div class="tr"><button id="jvmute" aria-label="Toggle voice"></button></div>
    <div class="bl"><button id="jvdash" aria-label="Open the dashboard overview"><span>Dashboard</span></button></div>
    <div class="gr" id="jvgr"></div><div class="lv" id="jvlv"></div>
+   <div id="jvcap" aria-live="polite"></div><button id="jvskipTour">Skip tour</button><button id="jvreplay">Replay tour</button><button id="jvlisten">Tap to hear the tour</button>
    <div class="br" id="jvhint">Drag to look · Scroll to zoom · Click a figure · Esc back</div></div>
   <div id="jvtip"></div></div>
  <div id="jvdesk"></div>
@@ -566,7 +580,7 @@ var Q=new URLSearchParams(location.search),deep=!!(Q.get('desk')||location.hash.
 var JV=window.JV={on:false,mute:localStorage.getItem('jv_mute')==='1',mob:matchMedia('(max-width:900px)').matches||matchMedia('(pointer:coarse)').matches,galaxyReady:false,greet:''};
 var $=function(i){return document.getElementById(i)},root=$('jv');if(JV.mob)root.classList.add('mob');
 function drawMute(){$('jvmute').textContent=JV.mute?'Sound off':'Sound on'}
-function toggleMute(e){e&&e.stopPropagation();JV.mute=!JV.mute;localStorage.setItem('jv_mute',JV.mute?'1':'0');if(JV.gain)JV.gain.gain.value=JV.mute?0:1;if(JV.mute)stopVoice();drawMute()}
+function toggleMute(e){e&&e.stopPropagation();JV.mute=!JV.mute;localStorage.setItem('jv_mute',JV.mute?'1':'0');if(JV.gain)JV.gain.gain.value=JV.mute?0:1;if(JV.mute)JV.stopVoice();drawMute()}
 $('jvmute').onclick=toggleMute;drawMute();
 /* ---- audio (Web Audio: unlocked by the first tap, then any clip can play) ---- */
 var BUF={},cur=null;
@@ -574,12 +588,12 @@ JV.audioInit=function(){if(JV.ctx)return;try{var C=window.AudioContext||window.w
 function decode(ab){return new Promise(function(res,rej){try{var p=JV.ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}catch(e){rej(e)}})}
 JV.load=function(name,url){if(BUF[name])return BUF[name];BUF[name]=fetch(url||('voice/'+name+'.mp3')).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(function(ab){return JV.ctx?decode(ab):ab});BUF[name].catch(function(){BUF[name]=null});return BUF[name]};
 JV.loadB64=function(name,b64){var s=atob(b64),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);BUF[name]=decode(u.buffer);return BUF[name]};
-function stopVoice(){if(cur){try{cur.stop()}catch(e){}cur=null}}
-JV.play=function(name,url){if(!JV.ctx||JV.mute)return Promise.resolve(0);return Promise.resolve(JV.load(name,url)).then(function(b){if(!(b instanceof AudioBuffer)){BUF[name]=null;return JV.load(name,url)}return b}).then(function(b){stopVoice();var s=JV.ctx.createBufferSource();s.buffer=b;s.connect(JV.gain);s.start();cur=s;return b.duration}).catch(function(){return 0})};
+JV.stopVoice=function(){if(cur){try{cur.stop()}catch(e){}cur=null}}
+JV.play=function(name,url){if(!JV.ctx||JV.mute)return Promise.resolve(0);return Promise.resolve(JV.load(name,url)).then(function(b){if(!(b instanceof AudioBuffer)){BUF[name]=null;return JV.load(name,url)}return b}).then(function(b){JV.stopVoice();var s=JV.ctx.createBufferSource();s.buffer=b;s.connect(JV.gain);s.start();cur=s;return b.duration}).catch(function(){return 0})};
 JV.whoosh=function(){if(!JV.ctx||JV.mute)return;try{var c=JV.ctx,n=c.sampleRate*1.3,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(Math.sin(Math.PI*i/n),2);var s=c.createBufferSource();s.buffer=b;var f=c.createBiquadFilter();f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(220,c.currentTime);f.frequency.exponentialRampToValueAtTime(1400,c.currentTime+1.1);var g=c.createGain();g.gain.value=.11;s.connect(f);f.connect(g);g.connect(JV.gain);s.start()}catch(e){}};
 /* ---- greeting: live line from the box (voice feed) when its numbers match what this page shows; else a fixed clip ---- */
 function period(){var d=new Date(),et=new Date(d.toLocaleString('en-US',{timeZone:'America/New_York'})),h=et.getHours(),w=et.getDay();if(w===0||w===6)return'weekend';return h>=5&&h<12?'morning':h<17?'afternoon':h<22?'evening':'late'}
-var FIX={morning:'Good morning, sir. All systems are online.',afternoon:'Good afternoon, sir. All systems are online.',evening:'Good evening, sir. All systems are online.',late:'Burning the midnight oil, sir. All systems are online.',weekend:'The weekend, sir. Still building, I see.'};
+var FIX={morning:'Good morning, sir. Up before noon. Impressive.',afternoon:'Good afternoon, sir. Lovely of you to join us.',evening:'Good evening, sir. The markets closed. Your curiosity, sadly, has not.',late:'Burning the midnight oil, sir. Sleep remains an option, though clearly not yours.',weekend:'The weekend, sir. Most people rest. You, of course, are checking your desks.'};
 JV.voiceDoc=null;JV.voiceAge=1e9;
 JV.fetchVoice=function(){return fetch('voice/state',{cache:'no-store'}).then(function(r){JV.voiceAge=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(function(d){if(d&&d.base&&d.full)JV.voiceDoc=d;return d}).catch(function(){return null})};
 JV.pickGreeting=function(){var d=JV.voiceDoc,S=window.JVS;
@@ -625,16 +639,16 @@ function untilGalaxy(ms){return new Promise(function(res){var t=performance.now(
 JV.finishBoot=function(){if(JV.booted)return;JV.booted=true;sessionStorage.setItem('jv_seen','1');$('jvskip').style.display='none';$('jvsys').classList.remove('on');$('jvtxt').style.opacity='0';$('jvtxt').style.transition='opacity .5s';phase='out';tPh=performance.now();
  untilGalaxy(7000).then(function(ok){setTimeout(function(){if(!ok){JV.close('overview');return}JV.showGalaxy(true);$('jvboot').classList.add('out');setTimeout(function(){cancelAnimationFrame(rafB);$('jvboot').style.display='none'},800)},ok?1100:0)})};
 function startBoot(){if(phase!=='idle')return;JV.audioInit();phase='vortex';tPh=performance.now();$('jvtap').style.display='none';$('jvskip').style.display='block';
- var vp=JV.fetchVoice();JV.load('boot');setTimeout(function(){$('jvsys').classList.add('on')},500);
- wait(900).then(function(){return JV.play('boot')}).then(function(d){return wait(Math.max(2400,d*1000+300))}).then(function(){return Promise.race([vp,wait(1500)])}).then(function(){if(JV.booted)return;var g=JV.greetLine();
+ var vp=JV.fetchVoice();setTimeout(function(){$('jvsys').classList.add('on')},500);
+ wait(3300).then(function(){return Promise.race([vp,wait(1500)])}).then(function(){if(JV.booted)return;var g=JV.greetLine();
    if(g.b64&&JV.ctx)JV.loadB64(g.key,g.b64);var words=g.text.split(' ').length;$('jvsys').classList.remove('on');
    return JV.play(g.key).then(function(d){setTxt(g.text,d?Math.min(320,d*1000/words):170);return wait(d?d*1000+900:Math.max(2800,words*280))})}).then(function(){JV.finishBoot()})}
 $('jvboot').addEventListener('click',startBoot);
-$('jvskip').addEventListener('click',function(e){e.stopPropagation();if(!JV.ctx)JV.audioInit();stopVoice();JV.greetLine();JV.finishBoot()});
+$('jvskip').addEventListener('click',function(e){e.stopPropagation();if(!JV.ctx)JV.audioInit();JV.stopVoice();JV.greetLine();JV.finishBoot()});
 /* ---- open / close ---- */
 JV.close=function(view){root.classList.add('fade');JV.on=window.JV_ON=false;setTimeout(function(){root.classList.add('gone');root.classList.remove('fade');if(JV.resetDesk)JV.resetDesk()},560);$('jvback').classList.add('on');document.documentElement.style.overflow='';if(view&&window.goView){try{goView(view)}catch(e){}}};
 JV.open=function(){if(!JV.galaxyReady)return;root.classList.remove('gone');root.classList.add('fade');$('jvback').classList.remove('on');JV.on=window.JV_ON=true;document.documentElement.style.overflow='hidden';requestAnimationFrame(function(){requestAnimationFrame(function(){root.classList.remove('fade')})});JV.showGalaxy(false,true)};
-$('jvback').addEventListener('click',function(){JV.audioInit();JV.play('back');JV.open()});
+$('jvback').addEventListener('click',function(){JV.audioInit();JV.open()});
 /* ---- start ---- */
 if(deep){$('jvback').classList.add('on')}
 else{root.classList.remove('gone');JV.on=window.JV_ON=true;document.documentElement.style.overflow='hidden';
@@ -2018,14 +2032,14 @@ const figTex=(()=>{const c=document.createElement('canvas');c.width=96;c.height=
 const shTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=32;const x=c.getContext('2d');x.translate(64,16);x.scale(1,.25);const g=x.createRadialGradient(0,0,0,0,0,64);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(.6,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(-64,-64,128,128);return new THREE.CanvasTexture(c)})();
 const ringTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=5;x.beginPath();x.arc(64,64,52,0,6.2832);x.stroke();return new THREE.CanvasTexture(c)})();
 const D=(window.JVD&&window.JVD.DESKS)||{};
-const NM={p:'Kalshi Perps',b:'Edge Book',n:'NAM Momentum',s:'Strategy Book',x:'Bot Team',m:'Master Bot',t:'Tournament',d:'Desk300'};
-const ORDER=['m','p','d','trades','t','b','n','x','s'];
+const NM={p:'Kalshi Perps',b:'Edge Book',n:'NAM Momentum',s:'Strategy Book',x:'Bot Team',m:'Master Bot',t:'Tournament',d:'Desk300',w:'Powell 10am'};
+const ORDER=['m','p','d','trades','t','b','n','x','s','w'];
 const CPITCH=MOB?.075:.066,CAMY=1.9;
 const SLOTS=[[-34,-6],[-20,8],[-8,-14],[14,4],[28,-10],[40,10],[-46,12],[-26,-26],[6,-30],[22,-30],[46,-18],[-2,14]];
 const COLOR_PILLAR={m:1,n:1,p:1};
 const FH=3.0;
 const NODES=ORDER.map((k,i)=>{const[sx,sz]=SLOTS[i%SLOTS.length],x=MOB?sx*.26:sx,z=MOB?sz*.8:sz;
- return{k,name:k==='trades'?'Live Trades':NM[k]||(D[k]||{}).name||k,sub:k==='trades'?'every desk, plain English':((D[k]||{}).sub||''),acc:k==='trades'?'#f2efe9':((D[k]||{}).acc||'#ffffff'),pos:new THREE.Vector3(x,TA(x,z),z)}});
+ return{k,name:k==='trades'?'Live Trades':NM[k]||(D[k]||{}).name||k,sub:k==='trades'?'every desk, plain English':((D[k]||{}).sub||''),acc:(k==='trades'||k==='w')?'#f2efe9':((D[k]||{}).acc||'#ffffff'),pos:new THREE.Vector3(x,TA(x,z),z)}});
 NODES.push({k:'overview',name:'All Desks',sub:'every desk at a glance',acc:'#ffe7c2',pos:new THREE.Vector3(MOB?.8:2.6,TA(2.6,8),MOB?4:8),core:1});
 for(const n of NODES){const c=new THREE.Color(n.acc),col=!!COLOR_PILLAR[n.k];
  n.fig=new THREE.Sprite(new THREE.SpriteMaterial({map:figTex,transparent:true,depthWrite:false}));n.fig.scale.set(FH*.5,FH,1);n.fig.center.set(.5,0);n.fig.position.copy(n.pos);n.fig.renderOrder=4;scene.add(n.fig);
@@ -2067,13 +2081,13 @@ function setTip(n){const h=tipHTML(n);if(TIP._h!==h){TIP._h=h;TIP.innerHTML=h}}
 TIP.addEventListener('click',e=>{if(e.target.closest('.go')&&SEL){e.stopPropagation();open(SEL)}});
 function select(n){SEL=n;root.classList.toggle('tip',!!n);lit(n);if(n){setTip(n);TIP.classList.add('on')}else TIP.classList.remove('on')}
 function choose(n){JV.audioInit();if(MOB&&SEL!==n){select(n);return}open(n)}
-function open(n){if(busy)return;busy=true;select(null);hover(null);ctl.autoRotate=false;JV.whoosh();JV.play('o_'+n.k);
+function open(n){if(busy)return;busy=true;select(null);hover(null);ctl.autoRotate=false;
  const head=n.pos.clone().setY(n.pos.y+FH*.6),dir=camera.position.clone().sub(head).setY(0).normalize(),pos=head.clone().add(dir.multiplyScalar(6)).add(new THREE.Vector3(0,.2,0));
  if(!inDesk)JV.lastView={pos:camera.position.clone(),tgt:ctl.target.clone()};let fl=false;
  for(const b of BURST){const a=rnd()*6.2832,r=1+rnd()*11;b.position.set(head.x+Math.cos(a)*r,n.pos.y+.2+rnd()*8,head.z+Math.sin(a)*r);b.visible=true;b.material.uniforms.uI.value=0;b._m=.35+rnd()*.65}
  flyTo(pos,head,1700,()=>{showDesk(n);setTimeout(()=>{FL.classList.remove('on');busy=false;for(const b of BURST)b.visible=false;for(const c of CORES)c.material.opacity=c._o},320)},t=>{const k=Math.max(0,(t-.25)/.6),cf=1-.8*Math.min(1,Math.max(0,(t-.15)/.5));for(const c of CORES)c.material.opacity=c._o*cf;for(const b of BURST)b.material.uniforms.uI.value=Math.min(1,k*k)*b._m*1.5;if(t>.66&&!fl){fl=true;FL.classList.add('on')}})}
 function showDesk(n){inDesk=n;DESK.innerHTML=deskHTML(n);DESK.scrollTop=0;DESK.classList.add('on');bindDesk()}
-function backToWorld(){if(!inDesk)return;for(const c of CORES)c.material.opacity=c._o;inDesk=null;DESK.classList.remove('on');JV.audioInit();JV.play('back');const lv=JV.lastView||HOME;flyTo(lv.pos.clone(),lv.tgt.clone(),1500,()=>{idleT=performance.now()})}
+function backToWorld(){if(!inDesk)return;for(const c of CORES)c.material.opacity=c._o;inDesk=null;DESK.classList.remove('on');const lv=JV.lastView||HOME;flyTo(lv.pos.clone(),lv.tgt.clone(),1500,()=>{idleT=performance.now()})}
 JV.resetDesk=()=>{for(const c of CORES)c.material.opacity=c._o;inDesk=null;DESK.classList.remove('on');FL.classList.remove('on');busy=false;for(const b of BURST)b.visible=false;if(JV.lastView){camera.position.copy(JV.lastView.pos);ctl.target.copy(JV.lastView.tgt)}fly=null;ctl.enabled=true};
 addEventListener('keydown',e=>{if(!JV.on)return;if(e.key==='Escape'&&inDesk){e.stopImmediatePropagation();backToWorld()}},true);
 /* ---- bento desk view ---- */
@@ -2145,8 +2159,75 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
 requestAnimationFrame(frame);
 /* ---- called by part 1 ---- */
 JV.showGalaxy=function(intro,back){$('jvgal').classList.add('on');refresh();busy=false;
- if(intro){camera.position.set(HOME.pos.x,HOME.pos.y+18,HOME.pos.z+34);ctl.target.copy(HOME.tgt).setY(HOME.tgt.y+4);flyTo(HOME.pos.clone(),HOME.tgt.clone(),3400,()=>{ctl.autoRotate=true})}
+ if(intro){camera.position.set(HOME.pos.x,HOME.pos.y+18,HOME.pos.z+34);ctl.target.copy(HOME.tgt).setY(HOME.tgt.y+4);flyTo(HOME.pos.clone(),HOME.tgt.clone(),3400,()=>{ctl.autoRotate=true;replayVisible(true);if(intro&&!tourDone())setTimeout(()=>JV.startTour(false),900)})}
  else if(back&&JV.lastView){const lv=JV.lastView;camera.position.copy(lv.pos).add(new THREE.Vector3(0,3,12));flyTo(lv.pos.clone(),lv.tgt.clone(),1300,()=>{idleT=performance.now()})}};
+/* ---- JARVIS guided tour: after boot + greeting, the camera flies to each desk in turn while JARVIS narrates that stop; ends with a wrap-up and returns home. Once per session. ---- */
+const TOUR={doc:null,age:1e9,on:false,i:-1,tok:0,src:null,raf:0,timer:0,fetched:0};
+const TOUR_MAX_AGE=1800;
+JV.fetchTour=function(){TOUR.fetched=Date.now();return fetch('tour/state',{cache:'no-store'}).then(r=>{TOUR.age=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(d=>{if(d&&Array.isArray(d.stops)&&d.stops.length)TOUR.doc=d;return d}).catch(()=>null)};
+JV.fetchTour();
+function tourFresh(){if(!TOUR.doc)return false;const ageS=(Date.now()/1000-(+TOUR.doc.ts||0));return ageS<TOUR_MAX_AGE}
+function tourDone(){try{return sessionStorage.getItem('jv_tour')==='1'}catch(e){return false}}
+function markTourDone(){try{sessionStorage.setItem('jv_tour','1')}catch(e){}}
+const capEl=$('jvcap'),skipBtn=$('jvskipTour'),replayBtn=$('jvreplay'),listenBtn=$('jvlisten');
+function replayVisible(v){replayBtn.classList.toggle('on',!!v&&!TOUR.on&&tourFresh())}
+function stopTourAudio(){if(TOUR.src){try{TOUR.src.stop()}catch(e){}TOUR.src=null}cancelAnimationFrame(TOUR.raf);clearTimeout(TOUR.timer)}
+function captionSentences(text,wb,dur){
+ // group word timings into sentences -> [{t0,words:[{t,w}]}]
+ const sents=[];let curS={t0:0,words:[]};
+ const src=(wb&&wb.length)?wb:text.split(/\s+/).map((w,i,a)=>[dur*i/a.length,w]);
+ for(const [t,w] of src){if(!curS.words.length)curS.t0=t;curS.words.push({t,w});if(/[.!?]["']?$/.test(w)){sents.push(curS);curS={t0:0,words:[]}}}
+ if(curS.words.length)sents.push(curS);return sents}
+function showCaption(stop,dur){
+ const sents=captionSentences(stop.text,stop.wb,dur);let idx=-1;
+ const render=i=>{const s=sents[i];capEl.innerHTML='<span class="tt">'+esc(stop.title||'')+'</span>'+s.words.map((w,j)=>'<span data-i="'+j+'">'+esc(w.w)+' </span>').join('')};
+ const tick=el=>{if(!TOUR.on)return;const t=el();let i=0;for(let j=0;j<sents.length;j++)if(t>=sents[j].t0-.05)i=j;
+  if(i!==idx){idx=i;render(i)}
+  const spans=capEl.querySelectorAll('span[data-i]');sents[i].words.forEach((w,j)=>{if(spans[j])spans[j].classList.toggle('on',t>=w.t-.05)});
+  TOUR.raf=requestAnimationFrame(()=>tick(el))};
+ return tick}
+function tourView(n){ // camera spot in front of a figure (same geometry as the fly-in to a desk, a little further back)
+ const head=n.pos.clone().setY(n.pos.y+FH*.6),dir=camera.position.clone().sub(head).setY(0);if(dir.lengthSq()<1e-6)dir.set(0,0,1);dir.normalize();
+ const dd=n.k==='overview'?(MOB?15:19):(MOB?9:11);return{pos:head.clone().add(dir.multiplyScalar(dd)).add(new THREE.Vector3(0,n.k==='overview'?1.6:.6,0)),tgt:head}}
+function nodeOf(k){return NODES.find(n=>n.k===k)}
+function endTour(skipped){if(!TOUR.on)return;TOUR.on=false;TOUR.tok++;stopTourAudio();markTourDone();root.classList.remove('tour');
+ skipBtn.classList.remove('on');listenBtn.classList.remove('on');capEl.classList.remove('on');
+ for(const q of NODES){q.beam.material.uniforms.uI.value=q.base}
+ flyTo(HOME.pos.clone(),HOME.tgt.clone(),skipped?1400:2600,()=>{ctl.autoRotate=true;idleT=performance.now();replayVisible(true)})}
+function playStop(stop,tok){return new Promise(res=>{
+ const fallback=()=>{ // no audio (muted / blocked): show captions timed by reading speed
+  const words=stop.text.split(/\s+/).length,dur=Math.max(5,words/2.6),t0=performance.now();
+  showCaption(stop,dur)(()=>(performance.now()-t0)/1000);capEl.classList.add('on');TOUR.timer=setTimeout(res,dur*1000+700)};
+ if(JV.mute||!JV.ctx||!stop.mp3)return fallback();
+ if(JV.ctx.state==='suspended'){JV.ctx.resume&&JV.ctx.resume()}
+ JV.loadB64('tour_'+stop.k+'_'+TOUR.doc.ts,stop.mp3).then(b=>{if(tok!==TOUR.tok)return;JV.stopVoice();
+  const s=JV.ctx.createBufferSource();s.buffer=b;s.connect(JV.gain);const t0=JV.ctx.currentTime;s.start();TOUR.src=s;
+  showCaption(stop,b.duration)(()=>JV.ctx.currentTime-t0);capEl.classList.add('on');
+  let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(TOUR.timer);setTimeout(res,650)};
+  s.onended=fin;TOUR.timer=setTimeout(fin,b.duration*1000+1500);
+  if(JV.ctx.state!=='running'){listenBtn.classList.add('on')}
+ }).catch(fallback)})}
+async function runTour(){
+ if(TOUR.on)return;TOUR.on=true;const tok=++TOUR.tok;root.classList.add('tour');ctl.autoRotate=false;select(null);hover(null);
+ replayBtn.classList.remove('on');skipBtn.classList.add('on');
+ const stops=TOUR.doc.stops.filter(s=>nodeOf(s.k));
+ for(let i=0;i<stops.length;i++){if(tok!==TOUR.tok)return;const st=stops[i],n=nodeOf(st.k);TOUR.i=i;
+  for(const q of NODES)q.beam.material.uniforms.uI.value=q===n?1.7:q.base;
+  n.beam.material.uniforms.uM.value=.85;
+  const v=tourView(n);capEl.classList.remove('on');
+  await new Promise(r=>flyTo(v.pos,v.tgt,i===0?2600:2300,r));if(tok!==TOUR.tok)return;
+  await playStop(st,tok);n.beam.material.uniforms.uM.value=COLOR_PILLAR[n.k]?.5:0}
+ if(tok!==TOUR.tok)return;endTour(false)}
+JV.startTour=function(manual){if(TOUR.on||inDesk)return;
+ if(!tourFresh()){if(Date.now()-TOUR.fetched>20000)JV.fetchTour().then(()=>{if(tourFresh())JV.startTour(manual)});return}
+ if(!manual&&tourDone())return;
+ if(manual)JV.audioInit();markTourDone();runTour()};
+skipBtn.onclick=e=>{e.stopPropagation();JV.audioInit();endTour(true)};
+replayBtn.onclick=e=>{e.stopPropagation();JV.audioInit();JV.startTour(true)};
+listenBtn.onclick=e=>{e.stopPropagation();JV.audioInit();if(JV.ctx&&JV.ctx.resume)JV.ctx.resume();listenBtn.classList.remove('on')};
+// user grabs the camera during the tour -> hand control over
+ctl.addEventListener('start',()=>{if(TOUR.on)endTour(true)});
+
 JV.galaxyReady=true;JV.debug={NODES,camera,ctl,HOME,pick,hover,select,open,backToWorld,project:(n)=>{const a=n.pos.clone().setY(n.pos.y+FH*.5).project(camera);return[(a.x+1)/2*W,(1-a.y)/2*H]}};
 })();
 </script></body></html>
