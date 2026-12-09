@@ -36,6 +36,8 @@ const overBudget = () => { addEgress(0); return egress.bytes > MAX_EGRESS_MB * 1
 const PUB = path.join(__dirname, 'public');
 const INDEX = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8').replace('<head>', '<head><script>window.RELAY=1</script>');
 const BG = fs.readFileSync(path.join(PUB, 'bg.webp'));
+// Unified 3-desk dashboard (Kalshi events + Kalshi perps + 0DTE) at the token root; the old Kalshi page lives at /classic/.
+const UNIFIED = fs.readFileSync(path.join(PUB, 'desk.html'));
 const log = (m) => console.log(new Date().toISOString() + ' ' + m);
 const same = (a, b) => {
   const A = Buffer.from(String(a)), B = Buffer.from(String(b));
@@ -98,12 +100,15 @@ const BASE = '/d/' + VIEW_TOKEN;
 
 const server = http.createServer((req, res) => {
   try {
-    const p = req.url.split('?')[0];
+    let p = req.url.split('?')[0];
     if (req.method === 'POST' && p === '/push') return handlePost(req, res);
+    if (p === BASE + '/classic') return send(res, 301, '', 'text/plain', { Location: BASE + '/classic/' });
+    if (p === BASE + '/classic/') return addEgress(INDEX.length), send(res, 200, INDEX, 'text/html; charset=utf-8');
+    if (p.startsWith(BASE + '/classic/')) p = BASE + p.slice((BASE + '/classic').length); // classic page's relative state/ws/bg.webp
     if (req.method !== 'GET' && req.method !== 'HEAD') return nf(res);
     if (p === '/healthz') return send(res, 200, 'ok');
     if (p === BASE) return send(res, 301, '', 'text/plain', { Location: BASE + '/' });
-    if (p === BASE + '/') return addEgress(INDEX.length), send(res, 200, INDEX, 'text/html; charset=utf-8');
+    if (p === BASE + '/') return addEgress(UNIFIED.length), send(res, 200, UNIFIED, 'text/html; charset=utf-8');
     if (p === BASE + '/bg.webp') return addEgress(BG.length), send(res, 200, BG, 'image/webp', { 'Cache-Control': 'private, max-age=86400' });
     if (p === BASE + '/relay') return send(res, 200, JSON.stringify({ viewers: viewers.size, pusher: !!pusher, last_push_age_s: lastPush ? (Date.now() - lastPush) / 1000 : null, egress_mb_month: +(egress.bytes / 1e6).toFixed(1), budget_mb: MAX_EGRESS_MB, month: egress.month }), 'application/json');
     if (p === BASE + '/state') {
@@ -145,7 +150,8 @@ const wssViewer = new WebSocketServer({ noServer: true, maxPayload: 4096, perMes
 const wssPush = new WebSocketServer({ noServer: true, maxPayload: 2 << 20, perMessageDeflate: true });
 
 server.on('upgrade', (req, socket, head) => {
-  const p = req.url.split('?')[0];
+  let p = req.url.split('?')[0];
+  if (p === BASE + '/classic/ws') p = BASE + '/ws';
   socket.on('error', () => {});
   if (p === '/push') {
     if (!same(req.headers['x-push-secret'] || '', PUSH_SECRET)) return socket.destroy();

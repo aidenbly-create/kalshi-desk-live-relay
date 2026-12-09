@@ -9,7 +9,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const MAX_MB = Number(process.env.OPTIONS_MAX_EGRESS_MB || 1000);
 function attach(server) {
-  const SECRET = process.env.PUSH_SECRET || '', BASE = '/d/' + (process.env.VIEW_TOKEN || '') + '/options';
+  const SECRET = process.env.PUSH_SECRET || '', BASE = '/d/' + (process.env.VIEW_TOKEN || '') + '/options', ROOT = '/d/' + (process.env.VIEW_TOKEN || '');
   let HTML = null;
   try { HTML = fs.readFileSync(path.join(__dirname, 'public', 'options.html')); } catch (_) { return; }
   const st = { body: null, gz: null, at: 0 }, eg = { month: '', bytes: 0 };
@@ -36,8 +36,11 @@ function attach(server) {
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
     if (p === BASE) return send(res, 301, '', 'text/plain', { Location: BASE + '/' }), true;
-    if (p === BASE + '/') return add(HTML.length), send(res, 200, HTML, 'text/html; charset=utf-8'), true;
-    if (p === BASE + '/state') {
+    // the desk now lives on the unified dashboard at the token root; old links land there focused on this desk
+    if (p === BASE + '/') return send(res, 302, '', 'text/plain', { Location: ROOT + '/?desk=options' }), true;
+    if (p === BASE + '/classic') return send(res, 301, '', 'text/plain', { Location: BASE + '/classic/' }), true;
+    if (p === BASE + '/classic/') return add(HTML.length), send(res, 200, HTML, 'text/html; charset=utf-8'), true;
+    if (p === BASE + '/state' || p === BASE + '/classic/state') {
       if (eg.bytes > MAX_MB * 1e6) return send(res, 503, '{"budget":true}', 'application/json'), true;
       if (!st.body) return send(res, 200, '{}', 'application/json'), true;
       const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); const b = gz ? st.gz : st.body; add(b.length);
