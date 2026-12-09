@@ -41,6 +41,15 @@ const UNIFIED = fs.readFileSync(path.join(PUB, 'desk.html'));
 // JARVIS launcher: pre-rendered voice clips (public/voice/*.mp3), whitelisted at startup.
 const VOICE = {};
 try { for (const f of fs.readdirSync(path.join(PUB, 'voice'))) if (/^[a-z0-9_]+\.mp3$/.test(f)) VOICE[f] = fs.readFileSync(path.join(PUB, 'voice', f)); } catch (_) {}
+const GALAXY_JS = fs.readFileSync(path.join(PUB, 'galaxy.js'));
+const ASTRO = {};
+try {
+  for (const f of fs.readdirSync(path.join(PUB, 'astro'))) {
+    if (!/^[\w.-]+$/.test(f)) continue;
+    ASTRO[f] = fs.readFileSync(path.join(PUB, 'astro', f));
+  }
+} catch (_) {}
+const astroType = (f) => f.endsWith('.webp') ? 'image/webp' : f.endsWith('.png') ? 'image/png' : (f.endsWith('.txt') || f.endsWith('.md')) ? 'text/plain; charset=utf-8' : 'application/octet-stream';
 const log = (m) => console.log(new Date().toISOString() + ' ' + m);
 const same = (a, b) => {
   const A = Buffer.from(String(a)), B = Buffer.from(String(b));
@@ -114,6 +123,8 @@ const server = http.createServer((req, res) => {
     if (p === BASE + '/') return addEgress(UNIFIED.length), send(res, 200, UNIFIED, 'text/html; charset=utf-8');
     if (p === BASE + '/bg.webp') return addEgress(BG.length), send(res, 200, BG, 'image/webp', { 'Cache-Control': 'private, max-age=86400' });
     if (p.startsWith(BASE + '/voice/') && VOICE[p.slice(BASE.length + 7)]) { const b = VOICE[p.slice(BASE.length + 7)]; return addEgress(b.length), send(res, 200, b, 'audio/mpeg', { 'Cache-Control': 'private, max-age=86400' }); }
+    if (p === BASE + '/galaxy.js') return addEgress(GALAXY_JS.length), send(res, 200, GALAXY_JS, 'text/javascript; charset=utf-8', { 'Cache-Control': 'private, max-age=3600' });
+    if (p.startsWith(BASE + '/astro/')) { const b = ASTRO[p.slice(BASE.length + 7)]; if (!b) return nf(res); return addEgress(b.length), send(res, 200, b, astroType(p.slice(BASE.length + 7)), { 'Cache-Control': 'private, max-age=86400' }); }
     if (p === BASE + '/relay') return send(res, 200, JSON.stringify({ viewers: viewers.size, pusher: !!pusher, last_push_age_s: lastPush ? (Date.now() - lastPush) / 1000 : null, egress_mb_month: +(egress.bytes / 1e6).toFixed(1), budget_mb: MAX_EGRESS_MB, month: egress.month }), 'application/json');
     if (p === BASE + '/state') {
       const s = snapshot();

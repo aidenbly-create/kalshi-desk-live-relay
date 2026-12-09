@@ -1,0 +1,55 @@
+Astronomical assets used by the JARVIS galaxy launcher (public/galaxy.js).
+The relay feed API is not part of this credit.
+
+LOOK A sky — Milky Way panorama
+  Image: ESO/S. Brunier, "The Milky Way panorama" (eso0932a), 14 September 2009.
+  Source page: https://www.eso.org/public/images/eso0932a/
+  File fetched: https://cdn.eso.org/images/large/eso0932a.jpg (6000×3000 JPEG).
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+    https://creativecommons.org/licenses/by/4.0/
+    ESO's public-image terms: reproduce without fee when the credit is clear and a link is kept.
+  Credit line: ESO/S. Brunier
+  Changes made here (required by CC BY):
+    - Resampled to 4096×2048 (public/astro/mw-4096.webp) and 1024×512 (public/astro/mw-1024.webp).
+    - Mild Gaussian blur so the photograph reads as the unresolved disk, dust lanes and core,
+      while individual star points come from the catalog below.
+    - Display shader only: sRGB to linear, a black-point crush on the empty sky, and an HDR lift
+      on the bright core so bloom can see it. No hue grade. Empty sky stays near black.
+      ACES filmic tonemap is applied by the renderer.
+
+LOOK B galaxies — Hubble Ultra Deep Field
+  Image already in this repo as public/bg.webp (2600 px WebP).
+  Credit: NASA, ESA, S. Beckwith (STScI) and the HUDF Team.
+  License: CC BY 4.0 (ESA/Hubble).
+  Source: https://esahubble.org/images/heic0611b/
+  Changes: a few circular crops, edge-feathered, placed as distant sprites. No recolor.
+
+Stars — all three looks
+  Catalog: XHIP, An Extended Hipparcos Compilation, Anderson E. & Francis C. (2012),
+  VizieR V/137D. https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D
+  Underlying astrometry: ESA Hipparcos Catalogue (1997).
+  Subset used here: the 5,044 stars with V ≤ 6.0 in the GeoJSON extract shipped with
+  d3-celestial (Olaf Frohn, BSD-3-Clause for the software; data citation is XHIP, above).
+  https://github.com/ofrohn/d3-celestial
+  That extract stores right ascension as GeoJSON longitude in [-180, 180]. This repo
+  restores RA to [0, 360], keeps V and B−V, sorts by V, and packs little-endian
+  public/astro/stars.bin (magic STR1, then count, then ra_u16, dec_i16, mag_i16, bv_i16).
+  Positions are J2000 equatorial converted to galactic (IAU) so they sit on the ESO
+  panorama, which is galactic and centered on the core.
+  Colours are computed from B−V (Ballesteros 2012 temperature, then a blackbody RGB).
+  Two stars in the extract had an empty B−V and are drawn as B−V = 0.40.
+  Checked against published values: HIP 32349 Sirius, V = −1.44, RA 101.29°, Dec −16.72°,
+  galactic (l, b) = (227.23°, −8.89°).
+
+Not used
+  Gaia all-sky rasters are CC BY-SA 3.0 IGO, not CC BY 4.0, so the photographic ESO
+  panorama is the sky. Gaia was not copied into this repo.
+  Yale Bright Star Catalogue numbers are not shipped separately; XHIP is the Hipparcos
+  compilation the point cloud actually comes from.
+
+Planets (look C only)
+  Generated in the browser from noise. They are not photographs and not a catalog.
+
+Rebuild
+  scripts/build-stars.py  — repacks stars.bin from a d3-celestial stars.6.json
+  The Milky Way WebPs were encoded with ffmpeg from the ESO JPEG (see commands in the script header).
