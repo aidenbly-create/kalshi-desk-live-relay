@@ -1,4 +1,4 @@
-/* JARVIS galaxy. Looks: ?look=A (default, Milky Way core), B (deep field), C (desks as planets).
+/* JARVIS galaxy. Default is desks as planets. ?look=A Milky Way core, ?look=B deep field, ?look=C planets.
    Real sky: ESO/S. Brunier eso0932a. Real stars: XHIP / Hipparcos, V<=6, B-V colours.
    Tour, boot, desks and the relay feeds are unchanged. See public/astro/CREDITS.txt. */
 import * as THREE from 'three';
@@ -11,8 +11,8 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const JV=window.JV;if(!JV)return;
 const $=id=>document.getElementById(id),root=$('jv'),cv=$('jvcv'),LAB=$('jvlab'),TIP=$('jvtip'),DESK=$('jvdesk'),FL=$('jvflash'),MOB=JV.mob;
 const Q=new URLSearchParams(location.search);
-let LOOK=(Q.get('look')||window.__LOOK||'A').toUpperCase();
-if(LOOK!=='A'&&LOOK!=='B'&&LOOK!=='C')LOOK='A';
+let LOOK=(Q.get('look')||window.__LOOK||'C').toUpperCase();
+if(LOOK!=='A'&&LOOK!=='B'&&LOOK!=='C')LOOK='C';
 const LOCK=/^(1|lock|true)$/i.test(Q.get('qa')||'');
 let renderer;
 try{const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))throw new Error('no webgl');

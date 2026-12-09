@@ -6,10 +6,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<link rel="modulepreload" href="galaxy.js?v=1">
+<link rel="modulepreload" href="galaxy.js?v=2">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
 <script>/* start the sky download during HTML parse, before three.js arrives */
-(function(){var q=new URLSearchParams(location.search),look=(q.get('look')||'A').toUpperCase();if(look!=='B'&&look!=='C')look='A';
+(function(){var q=new URLSearchParams(location.search),look=(q.get('look')||'C').toUpperCase();if(look!=='A'&&look!=='B')look='C';
 var A={stars:fetch('astro/stars.bin').then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})};
 if(look==='A'){A.skyHi=fetch('astro/mw-4096.webp').then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()});A.skyLo=fetch('astro/mw-1024.webp').then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()});}
 if(look==='B')A.field=fetch('bg.webp').then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()});
@@ -1985,5 +1985,5 @@ window.SCENE3D={setData,flyTo,reset,burst,setAccent,setActivity,layout:()=>{layo
 window.dispatchEvent(new Event('scene3d-ready'));
 })();
 </script>
-<script type="module" src="galaxy.js?v=1"></script>
+<script type="module" src="galaxy.js?v=2"></script>
 </body></html>
