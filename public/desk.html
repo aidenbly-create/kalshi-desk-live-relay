@@ -70,7 +70,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;min-height
 .dh .row1 b{font-size:13px;letter-spacing:.06em;font-weight:700}
 .dh .row1 em{font-style:normal;color:var(--mut);font-size:11px}
 .chip{margin-left:auto;font:600 9.5px var(--mono);letter-spacing:.08em;border:1px solid var(--line2);border-radius:999px;padding:3px 9px;color:#cfcfd6;background:rgba(8,8,10,.8);white-space:nowrap;pointer-events:auto}
-.chip.live{color:var(--g);border-color:rgba(61,255,160,.28)}.chip.idle{color:var(--y);border-color:rgba(255,212,0,.25)}.chip.bad{color:var(--r);border-color:rgba(255,61,110,.35)}
+.chip.live{color:var(--g);border-color:rgba(61,255,160,.28)}.chip.wait{color:var(--y);border-color:rgba(255,212,0,.25)}.chip.bad{color:var(--r);border-color:rgba(255,61,110,.35)}
 .stats{display:flex;gap:22px;margin-top:9px}
 .st label{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600}
 .st span{font-size:15px;font-weight:650;letter-spacing:-.01em}
@@ -432,7 +432,7 @@ function mP(s){if(!s||!s.ts)return null;const age=Date.now()/1000-s.ts,ok=age<18
 function mO(s){if(!s||!s.ts)return null;const age=Date.now()/1000-s.ts,ok=age<240;const td=s.today||{};const open=s.market&&s.market!=='CLOSED'&&/OPEN|REG/i.test(s.market);
  const nx=s.next_open?'OPENS '+fWD.format(new Date(s.next_open*1000)).toUpperCase()+' ET':'MARKET CLOSED';
  return{eq:s.equity,today:s.today_pnl,win:td.win_rate!=null?(td.win_rate>1?td.win_rate/100:td.win_rate):null,wl:(td.wins||0)+'W / '+((td.n||0)-(td.wins||0))+'L',open:(s.open||[]).length,trades:(td.n||0)+(s.open||[]).length,
-  status:s.halt?['bad','HALTED']:!ok?['bad','STALE '+dur(age)]:open?['live','LIVE · '+s.market]:['idle',nx],series:s.eq_series||[],ok,idle:!open,closedN:(s.closed||[]).length}}
+  status:s.halt?['bad','HALTED']:!ok?['bad','STALE '+dur(age)]:open?['live','LIVE · '+s.market]:['wait',nx],series:s.eq_series||[],ok,idle:!open,closedN:(s.closed||[]).length}}
 
 /* ---------- build DOM ---------- */
 const TK={};
