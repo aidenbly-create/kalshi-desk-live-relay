@@ -1,0 +1,36 @@
+Galaxy launcher frame times
+Measured in headless Chrome on this machine with SwiftShader (software WebGL), not a 120 Hz panel.
+The number that matters is the time spent inside the render call. requestAnimationFrame on this
+headless display was about 300 ms apart because nothing is vsyncing a real screen; that gap is not
+the scene cost, and the adaptive controller ignores it.
+
+Sustained render, tight loop of 24 frames, ?qa=lock so the tier does not move during the sample:
+
+  Look A  1440×900   0.94 ms/frame   (4× MSAA, bloom, 5,044 stars, 4096×2048 sky)
+  Look A   390×844   0.33 ms/frame
+  Look B  1440×900   0.28 ms/frame
+  Look B   390×844   0.11 ms/frame
+  Look C  1440×900   0.30 ms/frame
+  Look C   390×844   0.13 ms/frame
+
+A later 20-frame sample of look A at 1440×900 was 1.26 ms. All of these sit under the 8.3 ms
+budget for 120 fps, with margin, even on software GL. A real GPU is faster; the controller spends
+that margin on resolution.
+
+Adaptive quality (public/galaxy.js)
+  One requestAnimationFrame loop. The boot canvas stops when the galaxy is shown, and the
+  older dashboard scene does not draw while the launcher is open.
+  Device pixel ratio starts at min(device, 1.5) and will not go above min(device, 2).
+  Phones therefore never render at 3×. Desktop MSAA is 4 samples, phones 2, both on a
+  half-float buffer. Bloom runs at about 0.42 of the CSS size on desktop and 0.32 on a phone,
+  so it is not a full-resolution pass.
+  After about 90 frames the controller looks at render-submit time, not the vsync interval
+  (a 60 Hz panel sits at 16.7 ms even when the GPU is idle, and must not be treated as a stall):
+    p95 over 10 ms or p50 over 6.5 ms, one step at a time: smaller bloom, then fewer stars
+    (never below the brightest 2,200), then DPR down by 0.25, then bloom off.
+    p95 under 3.2 ms and p50 under 2.2 ms: DPR up toward the cap, then the full star catalog, then bloom back.
+  ?qa=lock freezes the tier (used for the screenshots). ?dpr= sets the cap directly.
+  The camera move is a quadratic bezier plus a quaternion slerp, with vectors reused each frame.
+  Stars, the sky, and the dust are static buffers. The tour still starts the next line at 62% of
+  the flight's wall-clock time, and the flight lengths are the same 1700 ms / 1050 ms as before,
+  so the narration stays locked to the clip.

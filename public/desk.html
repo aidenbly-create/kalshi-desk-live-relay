@@ -6,6 +6,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="galaxy.js?v=1">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
+<script>/* start the sky download during HTML parse, before three.js arrives */
+(function(){var q=new URLSearchParams(location.search),look=(q.get('look')||'A').toUpperCase();if(look!=='B'&&look!=='C')look='A';
+var A={stars:fetch('astro/stars.bin').then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})};
+if(look==='A'){A.skyHi=fetch('astro/mw-4096.webp').then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()});A.skyLo=fetch('astro/mw-1024.webp').then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()});}
+if(look==='B')A.field=fetch('bg.webp').then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()});
+window.__ASTRO=A;window.__LOOK=look;})();</script>
 <style>
 :root{--bg:#000000;--tx:#eef0f6;--mut:#8a8fa0;--dim:#596075;--g:#3dffa0;--r:#ff4d7a;--y:#ffd400;
 --k:#00e5ff;--p:#ff2bd6;--o:#ffb000;--b:#b6ff3d;--n:#a05cff;--acc:#ff9d42;--accA:rgba(255,157,66,.18);
@@ -511,7 +519,7 @@ body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;paddin
 #jvflash:after{content:"";position:absolute;left:50%;top:56%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:3px solid rgba(110,206,190,.85);opacity:0;transform:scale(.4);transition:transform .5s ease,opacity .5s ease}
 #jvflash.on:after{opacity:1;transform:scale(1)}
 /* bento desk view: matched to the reference "Trading Bots" page */
-#jvdesk{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#020202;opacity:0;pointer-events:none;transition:opacity .5s ease;user-select:text;-webkit-user-select:text}
+#jvdesk{position:absolute;inset:0;z-index:8;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#020202;opacity:0;pointer-events:none;transition:opacity .5s ease;user-select:text;-webkit-user-select:text}
 #jvdesk.on{opacity:1;pointer-events:auto}
 #jvdesk .wrap{max-width:880px;margin:0 auto;padding:max(30px,env(safe-area-inset-top)) 20px 90px}
 #jvdesk .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
@@ -580,10 +588,13 @@ body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;paddin
 #jv.mob #jvreplay,#jv.mob #jvskipTour{bottom:max(64px,calc(env(safe-area-inset-bottom) + 60px))}
 #jvlisten{position:absolute;left:50%;transform:translateX(-50%);bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px));pointer-events:auto;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:rgba(0,0,0,.55);color:#eee;font:800 9px Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;min-height:44px;padding:0 18px;cursor:pointer;display:none}
 #jvlisten.on{display:block}
+#jvcredit{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(36px,calc(env(safe-area-inset-top) + 22px));max-width:min(360px,72vw);font:500 8px/1.35 Manrope,sans-serif;letter-spacing:.01em;color:rgba(186,186,186,.72);pointer-events:auto;text-shadow:0 1px 2px #000;z-index:6}
+#jvcredit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+#jv.mob #jvcredit{max-width:min(210px,54vw);font-size:7.5px;top:max(32px,calc(env(safe-area-inset-top) + 18px))}
 </style>
 <div id="jv" class="gone" aria-label="JARVIS launcher">
  <div id="jvgal"><canvas id="jvcv"></canvas><div id="jvlab"></div>
-  <div id="jvhud"><div class="tl">World</div>
+  <div id="jvhud"><div class="tl">World</div><div id="jvcredit"></div>
    <div class="tr"><button id="jvmute" aria-label="Toggle voice"></button></div>
    <div class="bl"><button id="jvdash" aria-label="Open the dashboard overview"><span>Dashboard</span></button></div>
    <div class="gr" id="jvgr"></div><div class="lv" id="jvlv"></div>
@@ -1974,349 +1985,5 @@ window.SCENE3D={setData,flyTo,reset,burst,setAccent,setActivity,layout:()=>{layo
 window.dispatchEvent(new Event('scene3d-ready'));
 })();
 </script>
-<script type="module">
-/* JARVIS launcher, part 2: the "world" (a low eye-level walk across a star-dust floor, one big soft core glow, thin light lines, small dark figures)
-   + the bento desk view. Part 1 (boot, voice, open/close) is launcher_pre.html. three.js, MSAA, very light bloom. */
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-(function(){
-const JV=window.JV;if(!JV)return;
-const $=id=>document.getElementById(id),root=$('jv'),cv=$('jvcv'),LAB=$('jvlab'),TIP=$('jvtip'),DESK=$('jvdesk'),FL=$('jvflash'),MOB=JV.mob;
-let renderer;
-try{const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))throw new Error('no webgl');renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:'high-performance'})}catch(e){console.warn('launcher: 3D unavailable',e.message);return}
-const PR=Math.min(devicePixelRatio||1,MOB?1.5:2);renderer.setPixelRatio(PR);renderer.setClearColor(0x000000,1);
-const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(MOB?58:48,1,.1,1800);
-const U={uT:{value:0},uPR:{value:PR}};
-let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646},gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)};
-const ADD={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
-/* ---- terrain: one smooth function shared by the CPU (figure placement) and the GPU (star floor) ---- */
-const CAMD=MOB?40:64;
-const TERR_GLSL=`float terr(vec2 p){float r=length(p),s=.5+min(2.6,abs(r-${CAMD.toFixed(1)})*.05);return s*(1.0*sin(p.x*.052+1.3*sin(p.y*.033))+.75*sin(p.y*.061+p.x*.018+1.)+.3*sin(p.x*.17+p.y*.12)+.12*sin(p.x*.5)*sin(p.y*.43)+.3*sin(p.y*.11+p.x*.04+2.));}`;
-const TA=(x,z)=>{const r=Math.hypot(x,z),s=.5+Math.min(2.6,Math.abs(r-CAMD)*.05);return s*(1.0*Math.sin(x*.052+1.3*Math.sin(z*.033))+.75*Math.sin(z*.061+x*.018+1.)+.3*Math.sin(x*.17+z*.12)+.12*Math.sin(x*.5)*Math.sin(z*.43)+.3*Math.sin(z*.11+x*.04+2.))};
-/* generic point cloud (sky stars, ridge dust) */
-const ptVS=(k,mx)=>`attribute float aS;attribute vec3 aC;attribute float aTw;uniform float uT;uniform float uPR;varying vec3 vC;varying float vA;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aS*uPR*(${k.toFixed(1)}/-mv.z),1.,${mx.toFixed(1)}*uPR);
-vC=aC;vA=aTw>0.?(.65+.35*sin(uT*(.7+aTw*2.3)+aTw*60.)):1.;}`;
-const ptFS=`varying vec3 vC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float r=length(d);float f=smoothstep(.5,.16,r);gl_FragColor=vec4(vC*f*vA,1.);}`;
-function cloud(n,fill,k,mx){const P=new Float32Array(n*3),C=new Float32Array(n*3),S=new Float32Array(n),T=new Float32Array(n);for(let i=0;i<n;i++)fill(i,P,C,S,T);
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aC',new THREE.BufferAttribute(C,3));g.setAttribute('aS',new THREE.BufferAttribute(S,1));g.setAttribute('aTw',new THREE.BufferAttribute(T,1));
- const p=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,vertexShader:ptVS(k,mx||6),fragmentShader:ptFS,...ADD}));p.frustumCulled=false;return p}
-/* ---- sky: very sparse white dots, nothing else ---- */
-scene.add(cloud(MOB?600:1500,(i,P,C,S,T)=>{const az=rnd()*6.2832,el=.04+Math.pow(rnd(),.85)*1.15,r=400,v=new THREE.Vector3(Math.cos(az)*Math.cos(el)*r,Math.sin(el)*r,Math.sin(az)*Math.cos(el)*r);P.set([v.x,v.y,v.z],i*3);const b=rnd();S[i]=b<.07?3.6:b<.4?2.5:1.9;const w=.55+rnd()*.45;C.set([w,w*.99,w*.96],i*3);T[i]=rnd()<.25?rnd():0},400,4.2));
-/* ---- star floor: three camera-following windows over a world-fixed jittered lattice (dense toward the horizon, like the reference) ---- */
-const floorVS=`attribute vec4 aR;uniform float uPR,uL,uK,uMin,uMax,uFog,uB;uniform vec2 uC;varying vec3 vC;varying float vA;
-${TERR_GLSL}
-void main(){vec2 l=fract(aR.xy-uC/uL+.5)-.5;vec2 w=uC+l*uL;float y=terr(w)+aR.w*.05;vec4 mv=viewMatrix*vec4(w.x,y,w.y,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;
- float e=max(abs(l.x),abs(l.y));float fade=1.-smoothstep(.36,.5,e);
- float sz=(.6+aR.z*aR.z*1.4)*uK/pow(max(d,1.),.5);gl_PointSize=clamp(sz,uMin,uMax)*uPR;
- float b=(.18+.8*pow(aR.w,2.2))*uB;float fog=clamp(1.22-d/uFog,.08,1.);float core=exp(-length(w)/42.);
- vC=mix(vec3(1.,.97,.9),vec3(1.,.9,.62),core*.65)*b*fog;vA=fade*step(0.,d);}`;
-const floorFS=`varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5);float f=smoothstep(.5,.2,r);gl_FragColor=vec4(vC*f*vA,1.);}`;
-const FLOORS=[];
-function floorLayer(n,L,off,K,mn,mx,fog,br){const A=new Float32Array(n*4),P=new Float32Array(n*3);for(let i=0;i<n;i++)A.set([rnd(),rnd(),rnd(),rnd()],i*4);
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aR',new THREE.BufferAttribute(A,4));
- const m=new THREE.ShaderMaterial({uniforms:{uPR:U.uPR,uL:{value:L},uK:{value:K},uMin:{value:mn},uMax:{value:mx},uFog:{value:fog},uB:{value:br||1},uC:{value:new THREE.Vector2()}},vertexShader:floorVS,fragmentShader:floorFS,...ADD});
- const p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=0;scene.add(p);FLOORS.push({m,L,off})}
-floorLayer(MOB?34000:46000,MOB?26:64,MOB?.5:.36,MOB?10:9,1.6,MOB?3.4:6.2,170);
-floorLayer(MOB?32000:60000,MOB?90:180,MOB?.4:.32,MOB?10:9,1.35,3.6,150,.85);
-floorLayer(MOB?20000:56000,MOB?320:440,.3,MOB?10:9,1.25,2.4,160,.62);
-/* ridge lines + dust that clings to them (the continuous wavy strands in the reference) */
-const RIDGES=[];(function(){const nr=MOB?9:15;for(let i=0;i<nr;i++){const phi=rnd()*6.2832,r0=28+rnd()*120,span=.5+rnd()*.9,ph=rnd()*6,pts=[],N=Math.round(span*r0/1.3);
- for(let j=0;j<=N;j++){const a=phi+span*j/N,r=r0+3.2*Math.sin(j*.07+ph)+1.6*Math.sin(j*.19+ph*2),x=Math.cos(a)*r,z=Math.sin(a)*r;pts.push(new THREE.Vector3(x,TA(x,z)+.12+.1*Math.sin(j*.3),z))}
- RIDGES.push(pts)}})();
-const rl=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(RIDGES.flatMap(p=>p.slice(0,-1).flatMap((v,j)=>[v,p[j+1]]))),new THREE.LineBasicMaterial({color:0xc9c2a6,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));rl.frustumCulled=false;scene.add(rl);
-scene.add(cloud(MOB?5000:16000,(i,P,C,S,T)=>{const r=RIDGES[i%RIDGES.length],q=r[Math.floor(rnd()*r.length)],j=.5;P.set([q.x+gauss()*j,q.y+Math.abs(gauss())*.25,q.z+gauss()*j],i*3);const w=.45+rnd()*.5;C.set([w,w*.97,w*.88],i*3);S[i]=.6+rnd()*.7;T[i]=0},30,3));
-/* ---- the core: one big soft cream/lemon ellipse on the horizon ---- */
-function ellTex(w,h,stops){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.translate(w/2,h/2);x.scale(1,h/w);const g=x.createRadialGradient(0,0,0,0,0,w/2);stops.forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fillRect(-w/2,-w/2,w,w);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
-const CORE_T=ellTex(512,128,[[0,'rgba(255,255,248,1)'],[.1,'rgba(255,251,226,.95)'],[.22,'rgba(246,238,164,.74)'],[.4,'rgba(216,208,154,.5)'],[.62,'rgba(152,148,120,.27)'],[.82,'rgba(72,70,58,.1)'],[1,'rgba(0,0,0,0)']]);
-const HOT_T=ellTex(256,64,[[0,'rgba(255,255,250,1)'],[.18,'rgba(255,250,222,.9)'],[.5,'rgba(255,236,160,.35)'],[1,'rgba(255,230,150,0)']]);
-const CSC=MOB?.36:1,CY=TA(0,0)+2.0;
-const CORES=[];function spr(t,w,h,y,o,ord){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,...ADD,opacity:o,depthTest:false}));s.scale.set(w,h,1);s.position.set(0,y,0);s.renderOrder=ord;s._o=o;scene.add(s);CORES.push(s);return s}
-spr(CORE_T,80*CSC,15*CSC,CY,.82,-3);spr(HOT_T,10*CSC,1.5*CSC,CY-.2,.9,-2);spr(HOT_T,3*CSC,.6*CSC,CY-.2,.85,-1);
-/* ---- light lines ---- */
-const beamVS=`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const beamFS=`uniform vec3 uC;uniform float uI,uS,uF,uM;varying vec2 vU;void main(){float x=vU.x-.5;float core=exp(-x*x*1500.);float soft=exp(-x*x*70.)*.045;
- float v=smoothstep(0.,uF,vU.y);vec3 c=mix(vec3(1.,.985,.94),uC,uM);gl_FragColor=vec4((c*core+c*soft)*v*uI,1.);}`;
-function beam(h,col,inten,fadeLen,mixc,w){const g=new THREE.PlaneGeometry(w||1.1,h);g.translate(0,h/2,0);const m=new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Color(col)},uI:{value:inten},uS:{value:rnd()*9},uF:{value:Math.max(.004,fadeLen/h)},uM:{value:mixc||0}},vertexShader:beamVS,fragmentShader:beamFS,...ADD});const me=new THREE.Mesh(g,m);me.frustumCulled=false;me.renderOrder=2;return me}
-const BEAMS=[];const TOP=110;
-for(let i=0;i<(MOB?36:84);i++){const r=6+Math.pow(rnd(),.8)*130,a=rnd()*6.2832,yb=2+Math.pow(rnd(),1.4)*30,t=rnd(),col=t<.04?0xff7a3a:0xfffaf2,b=beam(TOP-yb,col,.1+rnd()*.34,14+rnd()*30,t<.04?.7:0);b.position.set(Math.cos(a)*r,yb,Math.sin(a)*r);scene.add(b);BEAMS.push(b)}
-/* fly-in: the pillars multiply into a curtain of cream beams */
-const BURST=[];for(let i=0;i<(MOB?60:140);i++){const b=beam(70,0xfff4d0,0,12,0,.9);b.visible=false;scene.add(b);BURST.push(b)}
-/* ---- desk figures: small dark silhouettes, faint rim light, soft floor shadow ---- */
-const figTex=(()=>{const c=document.createElement('canvas');c.width=96;c.height=192;const x=c.getContext('2d');x.translate(48,0);
- const body=()=>{x.beginPath();x.arc(0,24,13,0,6.2832);x.roundRect(-15,40,30,56,9);x.roundRect(-26,44,9,56,5);x.roundRect(17,44,9,56,5);x.roundRect(-13,94,11,88,5);x.roundRect(2,94,11,88,5)};
- x.fillStyle='#050505';body();x.fill();x.strokeStyle='rgba(255,255,255,.2)';x.lineWidth=1.4;body();x.stroke();
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
-const shTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=32;const x=c.getContext('2d');x.translate(64,16);x.scale(1,.25);const g=x.createRadialGradient(0,0,0,0,0,64);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(.6,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(-64,-64,128,128);return new THREE.CanvasTexture(c)})();
-const ringTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=5;x.beginPath();x.arc(64,64,52,0,6.2832);x.stroke();return new THREE.CanvasTexture(c)})();
-const D=Object.assign({},(window.JVD&&window.JVD.DESKS)||{},{f:{name:'Finances',sub:'your money · checking · spending · subscriptions',acc:'#e9cf8f'},me:{name:'Personal',sub:'your own life · schedule · training · goals',acc:'#e3d3bd'}});
-const NM={p:'Kalshi Perps',b:'Edge Book',f:'Finances',me:'Personal',s:'Strategy Book',x:'Bot Team',m:'Master Bot',t:'Tournament',d:'Desk300',w:'Powell 10am'};
-const ORDER=['m','p','d','trades','t','b','f','me','x','s','w'];   // 'n' NAM Momentum cut and 'f' Finances added 2026-12-09
-const CPITCH=MOB?.075:.066,CAMY=1.9;
-const SLOTS=[[-34,-6],[-20,8],[-8,-14],[14,4],[28,-10],[40,10],[-46,12],[-26,-26],[6,-30],[22,-30],[46,-18],[-2,14]];
-const COLOR_PILLAR={m:1,p:1};
-const FH=3.0;
-const NODES=ORDER.map((k,i)=>{const[sx,sz]=SLOTS[i%SLOTS.length],x=MOB?sx*.26:sx,z=MOB?sz*.8:sz;
- return{k,name:k==='trades'?'Live Trades':NM[k]||(D[k]||{}).name||k,sub:k==='trades'?'every desk, plain English':((D[k]||{}).sub||''),acc:(k==='trades'||k==='w')?'#f2efe9':((D[k]||{}).acc||'#ffffff'),pos:new THREE.Vector3(x,TA(x,z),z)}});
-NODES.push({k:'overview',name:'All Desks',sub:'every desk at a glance',acc:'#ffe7c2',pos:new THREE.Vector3(MOB?.8:2.6,TA(2.6,8),MOB?4:8),core:1});
-for(const n of NODES){const c=new THREE.Color(n.acc),col=!!COLOR_PILLAR[n.k];
- n.fig=new THREE.Sprite(new THREE.SpriteMaterial({map:figTex,transparent:true,depthWrite:false}));n.fig.scale.set(FH*.5,FH,1);n.fig.center.set(.5,0);n.fig.position.copy(n.pos);n.fig.renderOrder=4;scene.add(n.fig);
- n.shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.8),new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}));n.shadow.rotation.x=-Math.PI/2;n.shadow.position.copy(n.pos).add(new THREE.Vector3(.9,.04,.1));n.shadow.renderOrder=1;scene.add(n.shadow);
- n.base=col?.9:.42;n.beam=beam(TOP-n.pos.y-FH,c,n.base,.5,col?.55:0,1.0);n.beam.position.copy(n.pos).setY(n.pos.y+FH*1.02);scene.add(n.beam);
- n.ring=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.8),new THREE.MeshBasicMaterial({map:ringTex,...ADD,opacity:.85}));n.ring.rotation.x=-Math.PI/2;n.ring.position.copy(n.pos).setY(n.pos.y+.06);n.ring.renderOrder=3;n.ring.visible=false;scene.add(n.ring);
- const L=document.createElement('div');L.className='jvl';L.innerHTML='<b></b><i></i>';L.querySelector('b').textContent=n.name;L.style.opacity='0';LAB.appendChild(L);n.L=L;n.I=L.querySelector('i');
- L.addEventListener('click',e=>{e.stopPropagation();choose(n)});L.addEventListener('pointerenter',()=>{if(!MOB)hover(n)});L.addEventListener('pointerleave',()=>{if(!MOB)hover(null)})}
-/* ---- render: MSAA target, very light bloom (only the core bleeds), HDR-free ---- */
-const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:MOB?0:4});
-const composer=new EffectComposer(renderer,rt);composer.setPixelRatio(PR);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),MOB?.3:.32,.7,.82);composer.addPass(bloom);composer.addPass(new OutputPass());
-/* ---- camera + orbit ---- */
-const ctl=new OrbitControls(camera,cv);ctl.enableDamping=true;ctl.dampingFactor=.06;ctl.enablePan=false;ctl.minDistance=8;ctl.maxDistance=MOB?110:140;ctl.maxPolarAngle=1.53;ctl.minPolarAngle=.9;ctl.rotateSpeed=MOB?.5:.4;ctl.zoomSpeed=.8;ctl.autoRotate=true;ctl.autoRotateSpeed=.1;
-ctl.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE};
-const HOME={pos:new THREE.Vector3(0,CAMY,CAMD),tgt:new THREE.Vector3(0,CAMY-CAMD*Math.tan(CPITCH),0)};
-camera.position.copy(HOME.pos);ctl.target.copy(HOME.tgt);
-let W=1,H=1;function size(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);composer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix()}addEventListener('resize',size);size();
-let idleT=0,fly=null;ctl.addEventListener('start',()=>{ctl.autoRotate=false;cv.classList.add('drag');fly=null;ctl.enabled=true});ctl.addEventListener('end',()=>{cv.classList.remove('drag');idleT=performance.now()});
-const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-function flyTo(pos,tgt,dur,done,onT,e){fly={p0:camera.position.clone(),t0:ctl.target.clone(),p1:pos,t1:tgt,d:dur,s:performance.now(),done,onT,e};ctl.enabled=false}
-/* ---- data helpers ---- */
-const usd=(v,s)=>{if(v==null||!isFinite(v))return'—';const a=Math.abs(v),t=a>=1e4?Math.round(a).toLocaleString('en-US'):a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return(v<0?'−':s&&v>0?'+':'')+'$'+t};
-const cl=v=>v>.005?'g':v<-.005?'r':'';const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const FIN={doc:null,age:1e9};
-JV.fetchFinance=function(){return fetch('finance/state',{cache:'no-store'}).then(r=>{FIN.age=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(d=>{if(d&&d.balances)FIN.doc=d;return d}).catch(()=>null)};
-JV.fetchFinance();setInterval(JV.fetchFinance,60000);
-const PER={doc:null,age:1e9};
-JV.fetchPersonal=function(){return fetch('personal/state',{cache:'no-store'}).then(r=>{PER.age=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(d=>{if(d&&(d.today||d.week))PER.doc=d;return d}).catch(()=>null)};
-JV.fetchPersonal();setInterval(JV.fetchPersonal,60000);
-function nyNow(){try{const f=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};for(const p of f)o[p.type]=p.value;return{iso:o.year+'-'+o.month+'-'+o.day,min:(+o.hour)*60+(+o.minute)}}catch(e){const d=new Date();return{iso:d.toISOString().slice(0,10),min:d.getHours()*60+d.getMinutes()}}}
-const fmtMin=m=>{const h=Math.floor(m/60),mm=m%60;return(h%12||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
-function perState(){const d=PER.doc,t=d&&d.today;if(!t)return null;const now=nyNow(),live=!t.date||t.date===now.iso;const bl=(t.schedule||[]).map(b=>({...b}));let cur=null,nxt=null;
- if(live){for(const b of bl){if(b.start==null){b.st='';continue}if(now.min>=(b.end!=null?b.end:b.start+60)){b.st='done'}else if(now.min>=b.start){b.st='now';if(!cur)cur=b}else{b.st='later';if(!nxt){nxt=b;b.st='next'}}}}
- return{d,t,now,live,bl,cur,nxt}}
-function perAge(d){const t=d&&(d.built_at?d.built_at*1000:0),u=d&&d.today&&Date.parse(d.today.updated);const ts=u||t;if(!ts)return'';const m=(Date.now()-ts)/6e4;return m<2?'updated just now':m<90?'updated '+Math.round(m)+' min ago':m<2160?'updated '+Math.round(m/60)+'h ago':'updated '+Math.round(m/1440)+' days ago'}
-function info(n){const S=window.JVS;if(!S)return null;const M=S.M||{};
- if(n.k==='f'){const d=FIN.doc;if(!d)return{big:null,rows:[],sub:'connecting',bl:'checking balance',plain:1,lbl:'Balance'};const t=d.month_to_date||{};return{big:d.balances.current,bl:'checking balance',plain:1,lbl:'Balance',rows:[['In this month',usd(t.money_in)],['Out this month',usd(t.money_out)]],sub:'Square · read-only'}}
- if(n.k==='me'){const P=perState();if(!P)return{btxt:'—',rows:[],sub:'connecting',lbl:'Today'};const b=P.cur||P.nxt;return{btxt:b?(P.cur?'Now · ':'Next · ')+fmtMin(b.start):(P.live?'Done for today':'—'),lbl:'Today',rows:[['Focus',(P.t.workout&&P.t.workout.name)||P.t.focus||'—'],['Blocks',String(P.bl.length)]],sub:'ARES plan'}}
- if(n.k==='overview')return{big:S.tpl,bl:'today, all desks',rows:[['Total equity',usd(S.teq)],['Desks live',S.ok+' of '+S.n],['Trades today',String(S.ttr)]],sub:`${S.ok} of ${S.n} live`};
- if(n.k==='trades')return{big:S.tpl,bl:'today, all desks',rows:[['Trades today',String(S.ttr)],['Open now',String(S.openN)]],sub:'live feed'};
- const m=M[n.k];if(!m)return{big:null,rows:[],sub:'connecting'};const st=(m.status&&m.status[1])||'';
- if(n.k==='t')return{big:m.eq,bl:'best of 1,000',plain:1,rows:[['Start',usd(m.start)],['Status',st]],sub:`${st||'paper'} · paper`};
- const r=[['Equity',usd(m.eq)]];if(n.k!=='m')r.push(['Open',String(m.open||0)]);if(m.trades)r.push(['Trades today',String(m.trades)]);if(st)r.push(['Status',st]);
- return{big:m.today,bl:'today',rows:r,sub:`${st||'paper'} · paper`}}
-function tipHTML(n){const f=info(n);let h=`<div class="k">${esc(n.name)}</div>`;
- if(f){h+=`<div class="row"><span>${esc(f.lbl||(f.plain?'Best':'Today'))}</span><b>${f.btxt!=null?esc(f.btxt):f.big==null?'—':usd(f.big,!f.plain)}</b></div>`;for(const r of f.rows)h+=`<div class="row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`}else h+='<div class="row"><span>Loading live data</span><b></b></div>';
- return h+`<div class="hint">Click to enter</div><button class="go">Enter</button>`}
-/* ---- hover / select / open ---- */
-let HOV=null,SEL=null,mx=0,my=0,busy=false,inDesk=null;
-function lit(n2){for(const q of NODES){const on=q===n2;q.L.classList.toggle('hov',on&&q===HOV);q.L.classList.toggle('sel',on&&q===SEL);q.beam.material.uniforms.uI.value=on?1.7:q.base;q.beam.material.uniforms.uM.value=on?.85:(COLOR_PILLAR[q.k]?.5:0);q.ring.visible=on}}
-function hover(n){if(HOV===n)return;HOV=n;lit(n||SEL);cv.classList.toggle('hot',!!n);if(n){setTip(n);TIP.classList.add('on')}else if(!SEL)TIP.classList.remove('on')}
-function setTip(n){const h=tipHTML(n);if(TIP._h!==h){TIP._h=h;TIP.innerHTML=h}}
-TIP.addEventListener('click',e=>{if(e.target.closest('.go')&&SEL){e.stopPropagation();open(SEL)}});
-function select(n){SEL=n;root.classList.toggle('tip',!!n);lit(n);if(n){setTip(n);TIP.classList.add('on')}else TIP.classList.remove('on')}
-function choose(n){JV.audioInit();if(MOB&&SEL!==n){select(n);return}open(n)}
-function open(n){if(busy)return;busy=true;select(null);hover(null);ctl.autoRotate=false;
- const head=n.pos.clone().setY(n.pos.y+FH*.6),dir=camera.position.clone().sub(head).setY(0).normalize(),pos=head.clone().add(dir.multiplyScalar(6)).add(new THREE.Vector3(0,.2,0));
- if(!inDesk)JV.lastView={pos:camera.position.clone(),tgt:ctl.target.clone()};let fl=false;
- for(const b of BURST){const a=rnd()*6.2832,r=1+rnd()*11;b.position.set(head.x+Math.cos(a)*r,n.pos.y+.2+rnd()*8,head.z+Math.sin(a)*r);b.visible=true;b.material.uniforms.uI.value=0;b._m=.35+rnd()*.65}
- flyTo(pos,head,1700,()=>{showDesk(n);setTimeout(()=>{FL.classList.remove('on');busy=false;for(const b of BURST)b.visible=false;for(const c of CORES)c.material.opacity=c._o},320)},t=>{const k=Math.max(0,(t-.25)/.6),cf=1-.8*Math.min(1,Math.max(0,(t-.15)/.5));for(const c of CORES)c.material.opacity=c._o*cf;for(const b of BURST)b.material.uniforms.uI.value=Math.min(1,k*k)*b._m*1.5;if(t>.66&&!fl){fl=true;FL.classList.add('on')}})}
-function showDesk(n){inDesk=n;DESK.innerHTML=deskHTML(n);DESK.scrollTop=0;DESK.classList.add('on');bindDesk()}
-function backToWorld(){if(!inDesk)return;for(const c of CORES)c.material.opacity=c._o;inDesk=null;DESK.classList.remove('on');const lv=JV.lastView||HOME;flyTo(lv.pos.clone(),lv.tgt.clone(),1500,()=>{idleT=performance.now()})}
-JV.resetDesk=()=>{for(const c of CORES)c.material.opacity=c._o;inDesk=null;DESK.classList.remove('on');FL.classList.remove('on');busy=false;for(const b of BURST)b.visible=false;if(JV.lastView){camera.position.copy(JV.lastView.pos);ctl.target.copy(JV.lastView.tgt)}fly=null;ctl.enabled=true};
-addEventListener('keydown',e=>{if(!JV.on)return;if(e.key==='Escape'&&inDesk){e.stopImmediatePropagation();backToWorld()}},true);
-/* ---- bento desk view ---- */
-const etT=t=>{const d=new Date((t>1e12?t:t*1000));return d.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})};
-function evs(k){const TF=(window.JVD&&JVD.TF)||{},d=TF.doc||{};return(d.events||[]).filter(e=>e.desk!=='k'&&(!k||e.desk===k)).slice().sort((a,b)=>(b.t||0)-(a.t||0))}
-function holds(k){const TF=(window.JVD&&JVD.TF)||{},d=TF.doc||{};return(d.holdings||[]).filter(h=>h.desk!=='k'&&(!k||h.desk===k))}
-function evLine(e,showDesk){const FN=(window.JVD&&JVD.FEEDN)||{};return`<div class="li"><span>${showDesk?`<em style="margin:0 8px 0 0;color:${(D[e.desk]||{}).acc||'#aaa'}">${esc(FN[e.desk]||e.desk)}</em>`:''}${esc(e.act)} ${esc(e.sym)}${e.qty?` <em>${esc(e.qty)}${e.px?' @ '+esc(e.px):''}</em>`:''}</span><span>${e.pnl!=null?`<b class="${cl(+e.pnl)}">${usd(+e.pnl,1)}</b> · `:''}${e.t?etT(e.t):''}</span></div>`}
-function spark(series){const pts=(series||[]).map(p=>Array.isArray(p)?[+p[0],+p[1]]:[+(p.t||p.ts),+(p.v!=null?p.v:p.equity)]).filter(p=>isFinite(p[0])&&isFinite(p[1]));if(pts.length<2)return'';
- const x0=pts[0][0],x1=pts[pts.length-1][0],ys=pts.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys),sx=x=>(x-x0)/((x1-x0)||1)*1000,sy=y=>110-(y-y0)/((y1-y0)||1)*100;
- const d=pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' '),up=pts[pts.length-1][1]>=pts[0][1],c=up?'#4ee39a':'#ff5f7e';
- return`<svg class="eq" viewBox="0 0 1000 120" preserveAspectRatio="none"><defs><linearGradient id="jvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L1000 120 L0 120 Z" fill="url(#jvg)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
-function deskHTML(n){const S=window.JVS||{},M=S.M||{},k=n.k;
- let h=`<div class="wrap" style="--c:${n.acc}"><div class="top"><div class="crumb">Dashboard</div><button class="bk" data-a="back">Back to the world · Esc</button></div><h1>${esc(n.name)}</h1>`;
- if(k==='overview'){const ag=(window.JVD&&JVD.KEYS||[]).filter(x=>!(JVD.META||{})[x]);
-  h+=`<p class="lead">Every paper desk in one place. Paper money only, live from the box.</p><div class="g3"><div class="card"><div class="ct">All desks</div><div class="chips"><span class="chip2">${S.ok!=null?S.ok+' of '+S.n+' live':'connecting'}</span><span class="chip2">Paper money</span></div><div class="hero ${cl(S.tpl)}">${usd(S.tpl,1)}</div><div class="sub2">today · total equity <b>${usd(S.teq)}</b></div><button class="gbtn" data-a="full" data-k="overview">Open full overview</button></div>
-  <div class="card"><div class="ct">Record</div><div class="txt"><b style="color:#ece8e1">${S.ttr||0}</b> trades today across ${S.n||0} desks · <b style="color:#ece8e1">${S.openN||0}</b> open right now.</div></div>
-  <div class="card rows"><div class="ct">Today by desk</div>${ag.map(x=>M[x]?`<div class="rw"><span>${esc(NM[x])}</span><span class="${cl(M[x].today)}">${usd(M[x].today,1)}</span></div>`:'').join('')}</div></div>
-  <div class="mini">${NODES.filter(q=>q.k!=='overview').map(q=>{const f=info(q)||{};return`<div class="card" data-a="desk" data-k="${q.k}"><div class="ct" style="color:${q.acc}">${esc(q.name)}</div><div class="hero ${f.plain?'':cl(f.big)}" style="font-size:24px">${f.btxt!=null?esc(f.btxt):f.big==null?'—':usd(f.big,!f.plain)}</div><div class="sub2">${esc(f.bl||'')}</div></div>`}).join('')}</div>`}
- else if(k==='f'){h+=finHTML()}
- else if(k==='me'){h+=perHTML()}
- else if(k==='trades'){const E=evs(null).slice(0,30),HO=holds(null);
-  h+=`<p class="lead">Every desk's trades today, newest first, in plain English.</p><div class="g3"><div class="card"><div class="ct">Live trades</div><div class="chips"><span class="chip2">Today</span><span class="chip2">Paper money</span></div><div class="hero ${cl(S.tpl)}">${usd(S.tpl,1)}</div><div class="sub2">today, all desks · <b>${S.ttr||0}</b> trades</div><button class="gbtn" data-a="full" data-k="trades">Open full feed</button></div>
-  <div class="card"><div class="ct">Holding now <small>${HO.length}</small></div><div class="list">${HO.slice(0,6).map(x=>`<div class="li"><span>${esc(x.side||'')} ${esc(x.sym)} <em>${esc(x.qty||'')}</em></span><span>${x.unreal!=null?usd(+x.unreal,1):''}</span></div>`).join('')||'<div class="txt">Nothing open.</div>'}</div></div>
-  <div class="card rows"><div class="ct">Feed</div><div class="rw"><span>Events today</span><span>${evs(null).length}</span></div><div class="rw"><span>Closed with P&amp;L</span><span>${evs(null).filter(e=>e.pnl!=null).length}</span></div><div class="rw"><span>Open now</span><span>${S.openN||0}</span></div></div></div>
-  <div class="card full list"><div class="ct">Today's trades</div>${E.map(e=>evLine(e,1)).join('')||'<div class="txt">No trades yet today. They land here the moment a desk fills.</div>'}</div>`}
- else{const m=M[k]||{},st=(m.status&&m.status[1])||'connecting',E=evs(k),HO=holds(k),isT=k==='t',hero=isT?m.eq:m.today;
-  h+=`<p class="lead">${esc(n.sub)}. Paper money only; fees and slippage are charged on every trade, so the record is honest.</p>
-  <div class="g3"><div class="card"><div class="ct">${esc(n.name)}</div><div class="chips"><span class="chip2">${esc(st)}</span><span class="chip2">Paper money</span></div><div class="hero ${isT?'':cl(hero)}">${hero==null?'—':usd(hero,!isT)}</div><div class="sub2">${isT?'best balance of 1,000 strategies':`today · equity <b>${usd(m.eq)}</b>${m.start!=null?' · day started at '+usd(m.start):''}`}</div><button class="gbtn" data-a="full" data-k="${k}">Open full desk</button></div>
-  <div class="card"><div class="ct">Record</div><div class="txt">${(m.w||0)+(m.l||0)?`<b style="color:#ece8e1;font-size:22px">${m.win!=null?Math.round(m.win*100)+'%':'—'}</b> win rate<br>${esc(m.wl||'')} closed`:'No closed trades yet. Fees and slippage are charged on every paper trade, so the record is honest.'}</div></div>
-  <div class="card rows"><div class="ct">Live status</div><div class="rw"><span>Status</span><span>${esc(st)}</span></div><div class="rw"><span>Open positions</span><span>${m.open||0}</span></div><div class="rw"><span>Trades today</span><span>${m.trades||0}</span></div><div class="rw"><span>Capital at work</span><span>${usd(m.risk||0)}</span></div></div></div>
-  <div class="card full"><div class="ct">Paper equity</div>${spark(m.series)||'<div class="txt">The equity curve draws itself as the desk trades.</div>'}</div>
-  <div class="card full list"><div class="ct">Open positions <small>${HO.length||m.open||0}</small></div>${HO.map(x=>`<div class="li"><span>${esc(x.side||'')} ${esc(x.sym)} <em>${esc(x.name||'')} ${esc(x.qty||'')}${x.entry?' @ '+esc(x.entry):''}</em></span><span>${x.unreal!=null?`<b class="${cl(+x.unreal)}">${usd(+x.unreal,1)}</b>`:''}</span></div>`).join('')||'<div class="txt">Nothing open. It waits for a setup that passes every rule.</div>'}</div>
-  <div class="g3"><div class="card list"><div class="ct">Recent trades</div>${E.slice(0,7).map(e=>evLine(e,0)).join('')||'<div class="txt">Closed trades land here.</div>'}</div>
-  <div class="card"><div class="ct">What it's doing</div><div class="txt">${esc(n.sub)}.<br><br>${esc(st.charAt(0)+st.slice(1).toLowerCase())}. ${m.open?m.open+' position'+(m.open>1?'s':'')+' open.':'Flat right now.'}</div></div>
-  <div class="card rows"><div class="ct">Numbers</div><div class="rw"><span>Equity</span><span>${usd(m.eq)}</span></div><div class="rw"><span>Day start</span><span>${usd(m.start)}</span></div><div class="rw"><span>Today</span><span class="${cl(m.today)}">${usd(m.today,1)}</span></div><div class="rw"><span>Win rate</span><span>${m.win!=null?Math.round(m.win*100)+'%':'—'}</span></div></div></div>`}
- return h+'</div>'}
-
-function finHTML(){const d=FIN.doc;if(!d)return'<p class="lead">Connecting to your accounts, sir.</p>';
- const b=d.balances||{},mt=d.month_to_date||{},l30=d.last_30_days||{},bu=d.budget||{},sb=d.subscriptions||{items:[]},ac=d.account||{};
- const t0=Date.parse(d.as_of),hrs=t0?(Date.now()-t0)/36e5:null,ago=hrs==null?'':hrs<1?'updated just now':hrs<36?'updated '+Math.max(1,Math.round(hrs))+'h ago':'updated '+Math.round(hrs/24)+' days ago';
- const dd=s=>{const x=new Date(s+'T12:00:00');return isNaN(x)?s:x.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
- const cats=(d.spend_by_category_30d||[]),mx=Math.max(1,...cats.map(c=>c.amount));
- const rec=(d.recent_transactions||[]).slice(0,12),tm=(d.top_merchants_30d||[]).slice(0,6);
- const pct=bu.monthly_target?Math.min(100,bu.spent_mtd/bu.monthly_target*100):0,pace=bu.monthly_target?Math.min(100,bu.pace_to_date/bu.monthly_target*100):0;
- const bc=bu.status==='ahead of pace'?'#ffb36b':bu.status==='under pace'?'#4ee39a':'#e9cf8f';
- return`<p class="lead">Your own universe, sir: money in, money out, and exactly where it went. Read-only from your Square checking.</p>
- <div class="g3"><div class="card"><div class="ct">Balance</div><div class="chips"><span class="chip2">${esc(ac.institution||'Square')} ${esc(ac.mask||'')}</span><span class="chip2">Read-only</span></div><div class="hero">${usd(b.current)}</div><div class="sub2"><b>${usd(b.available)}</b> available · ${esc(ago)}</div></div>
- <div class="card rows"><div class="ct">This month <small>${mt.day_of_month||''} of ${mt.days_in_month||''} days</small></div><div class="rw"><span>Money in</span><span class="g">${usd(mt.money_in,1)}</span></div><div class="rw"><span>Money out</span><span>${usd(mt.money_out)}</span></div><div class="rw"><span>Net</span><span class="${cl(mt.net)}">${usd(mt.net,1)}</span></div><div class="rw"><span>Of which spending</span><span>${usd(mt.spending)}</span></div></div>
- <div class="card rows"><div class="ct">Last 30 days</div><div class="rw"><span>Money in</span><span class="g">${usd(l30.money_in,1)}</span></div><div class="rw"><span>Money out</span><span>${usd(l30.money_out)}</span></div><div class="rw"><span>Net</span><span class="${cl(l30.net)}">${usd(l30.net,1)}</span></div><div class="rw"><span>Of which spending</span><span>${usd(l30.spending)}</span></div></div></div>
- <div class="card full jnote"><div class="ct">JARVIS says</div><div class="txt">${esc(d.jarvis_note||'')}</div></div>
- <div class="card full"><div class="ct">Where it went <small>last 30 days</small></div>${cats.map(c=>`<div class="frow"><span>${esc(c.category)}</span><div class="fbar"><i style="width:${Math.max(2,c.amount/mx*100)}%"></i></div><span>${usd(c.amount)}</span></div>`).join('')||'<div class="txt">No spending yet.</div>'}</div>
- <div class="g2"><div class="card list"><div class="ct">Recent activity</div>${rec.map(r=>`<div class="li"><span>${esc(r.text)}</span><span class="${r.amount>0?'g':''}">${esc(dd(r.date))}</span></div>`).join('')}</div>
- <div class="card list"><div class="ct">Subscriptions <small>about ${usd(sb.per_month_total)} a month</small></div>${(sb.items||[]).map(x=>`<div class="li"><span>${esc(x.name)}<em>${esc(x.cadence)}</em></span><span>${usd(x.amount)}</span></div>`).join('')||'<div class="txt">None spotted yet.</div>'}</div></div>
- <div class="g2"><div class="card"><div class="ct">Budget <small>month to date</small></div><div class="hero" style="font-size:26px;color:${bc}">${usd(bu.spent_mtd)}</div><div class="fbar big"><i style="width:${pct}%;background:${bc}"></i><u style="left:${pace}%"></u></div><div class="sub2">${esc(bu.status||'')} · pace to date <b>${usd(bu.pace_to_date)}</b> of a <b>${usd(bu.monthly_target)}</b> month · ${usd(bu.left_this_month)} left<br><span style="color:#6c6c6c">${esc(bu.source||'')}</span></div></div>
- <div class="card list"><div class="ct">Top merchants <small>30 days</small></div>${tm.map(x=>`<div class="li"><span>${esc(x.merchant)}<em>${x.visits} visit${x.visits>1?'s':''}</em></span><span>${usd(x.amount)}</span></div>`).join('')}</div></div>`}
-function perHTML(){const P=perState();if(!P)return'<p class="lead">Fetching today\'s plan from ARES, sir.</p>';
- const {d,t,now,live,bl,cur,nxt}=P,w=d.week||{},wk=t.workout||{},st=d.stale||{};
- const dayName=t.day||'Today',ago=perAge(d);
- const stale=(st.today||st.week)?'<span class="chip2">Showing last saved plan</span>':'';
- const hero=cur?esc(cur.what.length>34?cur.what.slice(0,32)+'…':cur.what):nxt?esc(nxt.what.length>34?nxt.what.slice(0,32)+'…':nxt.what):(live?'Done for today':'Plan on file');
- const heroLbl=cur?'On now':nxt?'Up next':'Today';const when=cur?`until ${cur.end!=null?fmtMin(cur.end):'later'}`:nxt?`at ${fmtMin(nxt.start)}`:'';
- const jn=cur?'You are in it, sir. Do try to look like you belong.':nxt?`Next, ${nxt.what.split(/[:,(]/)[0].toLowerCase()} at ${fmtMin(nxt.start)}. Punctuality is free, sir.`:live&&bl.length?'The day\'s blocks are done, sir. Eat, hydrate, sleep. In that order.':'Nothing scheduled, sir. Suspicious.';
- const days=(w.days||[]);
- return`<p class="lead">Your own area, sir: today's plan from ARES. Training and schedule only.</p>
- <div class="g3"><div class="card"><div class="ct">${esc(dayName)}${t.date?` <small>${esc(t.date.slice(5).replace('-','/'))}</small>`:''}</div><div class="chips"><span class="chip2">ARES</span>${stale}${live?'':'<span class="chip2">Plan is for '+esc(t.date)+'</span>'}</div><div class="hero" style="font-size:24px;line-height:1.15">${esc(wk.name||'Rest')}</div><div class="sub2">${esc(t.focus||'')}<br><span style="color:#6c6c6c">${esc(ago)}</span></div></div>
- <div class="card"><div class="ct">${heroLbl}</div><div class="hero" style="font-size:24px;line-height:1.15">${hero}</div><div class="sub2"><b>${esc(when)}</b>${cur&&cur.where?' · '+esc(cur.where):nxt&&nxt.where?' · '+esc(nxt.where):''}<br>${bl.length} block${bl.length===1?'':'s'} today</div></div>
- <div class="card jnote"><div class="ct">JARVIS says</div><div class="txt">${esc(jn)}</div></div></div>
- <div class="card full"><div class="ct">Today's schedule <small>${esc(now.iso)}</small></div><div class="tlx">${bl.map(b=>`<div class="tl1 ${b.st||''}"><span class="tt">${esc(b.time||(b.start!=null?fmtMin(b.start):''))}</span><i></i><div><b>${esc(b.what)}</b>${b.where?`<em>${esc(b.where)}</em>`:''}${b.st==='now'?'<u>Now</u>':b.st==='next'?'<u>Next</u>':''}</div></div>`).join('')||'<div class="txt">Nothing on the schedule.</div>'}</div></div>
- <div class="card full list"><div class="ct">Today's workout <small>${esc(wk.name||'')}</small></div>${(wk.exercises||[]).map(e=>`<div class="li"><span>${esc(e.name)}${e.notes?`<em>${esc(e.notes)}</em>`:''}</span><span>${esc(e.sets_reps||'')}</span></div>`).join('')||`<div class="txt">${esc(t.from_week||'No lifting on the plan today.')}</div>`}</div>
- <div class="g2"><div class="card list"><div class="ct">Reminders</div>${(t.reminders||[]).map(r=>`<div class="li"><span class="wr">${esc(r)}</span></div>`).join('')||'<div class="txt">None.</div>'}</div>
- <div class="card list"><div class="ct">Goals</div>${(w.goals||[]).map(r=>`<div class="li"><span class="wr">${esc(r)}</span></div>`).join('')||'<div class="txt">None set.</div>'}</div></div>
- <div class="card full"><div class="ct">This week <small>${esc(w.week_of?'of '+w.week_of.slice(5).replace('-','/'):'')}</small></div><div class="wkx">${days.map(x=>`<div class="wd ${x.is_today?'today':x.status==='done'?'done':''}"><b>${esc(x.day)}</b><span>${esc(x.date?x.date.slice(8):'')}</span><div>${esc(x.focus)}</div><em>${esc(x.practice&&!/^(none|off)$/i.test(x.practice)?x.practice:'No practice')}</em></div>`).join('')||'<div class="txt">Week plan not loaded yet.</div>'}</div>${w.break_plan?`<div class="sub2" style="margin-top:10px"><b>Break plan</b> · ${esc(w.break_plan)}</div>`:''}</div>
- <div class="g2"><div class="card list"><div class="ct">Recent lifts <small>self-reported</small></div>${(w.lifts||[]).map(l=>`<div class="li"><span>${esc(l.lift)}<em>${esc(l.date?l.date.slice(5).replace('-','/'):'')}</em></span><span><b>${esc(l.result)}</b></span></div>`).join('')||'<div class="txt">No lifts logged.</div>'}</div>
- <div class="card list"><div class="ct">Track times <small>self-reported</small></div>${(w.track||[]).map(x=>`<div class="li"><span>${esc(x.event)}</span><span><b>${esc(x.time)}</b></span></div>`).join('')||'<div class="txt">No times logged.</div>'}</div></div>`}
-function bindDesk(){DESK.querySelectorAll('[data-a]').forEach(el=>el.onclick=e=>{e.stopPropagation();const a=el.dataset.a;if(a==='back')backToWorld();else if(a==='full')JV.close(el.dataset.k);else if(a==='desk'){const q=NODES.find(x=>x.k===el.dataset.k);if(q){JV.play('o_'+q.k);showDesk(q)}}})}
-setInterval(()=>{if(JV.on&&inDesk&&!DESK.matches(':hover')){const y=DESK.scrollTop;DESK.innerHTML=deskHTML(inDesk);bindDesk();DESK.scrollTop=y}},5000);/* ---- labels ---- */
-const v3=new THREE.Vector3();
-function tick(){const boxes=[];const items=NODES.map(n=>{v3.copy(n.pos).setY(n.pos.y+FH*1.04);v3.project(camera);const x=(v3.x+1)/2*W,y=(1-v3.y)/2*H;return{n,x,y,vis:v3.z<1&&x>-60&&x<W+60&&y>-10&&y<H+60,d:camera.position.distanceTo(n.pos)}}).sort((a,b)=>a.d-b.d);
- for(const it of items){const n=it.n,L=n.L;if(!it.vis||inDesk){L.style.opacity='0';L.style.pointerEvents='none';continue}
-  const w=n.lw||Math.max(60,n.name.length*6.6+20),lx=Math.max(w/2+2,Math.min(W-w/2-2,it.x)),ly=it.y-4,bx=[lx-w/2,ly-34,lx+w/2,ly];let hit=false;for(const b of boxes)if(bx[0]<b[2]&&bx[2]>b[0]&&bx[1]<b[3]&&bx[3]>b[1]){hit=true;break}
-  const show=!hit||n===HOV||n===SEL;if(show)boxes.push(bx);L.style.transform=`translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px) translate(-50%,-100%)`;L.style.opacity=show?String(n===HOV||n===SEL?1:Math.max(.3,Math.min(1,1.5-it.d/95))):'0';L.style.pointerEvents=show?'auto':'none'}
- if(HOV&&!MOB){const tw=TIP.offsetWidth,th=TIP.offsetHeight;let x=mx+16,y=my+14;if(x+tw>W-10)x=mx-tw-16;if(y+th>H-10)y=my-th-14;TIP.style.transform=`translate(${x}px,${y}px)`}}
-let greetDone=false;
-function refresh(){const S=window.JVS;if(!JV.greet&&JV.booted&&(S||JV.voiceDoc))JV.greetLine();for(const n of NODES){if(n.L.offsetWidth)n.lw=n.L.offsetWidth;const f=info(n);n.I.textContent=f?f.sub:'connecting'}
- if(HOV)setTip(HOV);if(SEL)setTip(SEL);
- if(!greetDone&&JV.greet&&$('jvgal').classList.contains('on')&&JV.booted){greetDone=true;const g=$('jvgr');g.textContent=JV.greet;g.classList.add('on');setTimeout(()=>g.classList.remove('on'),7000)}}
-setInterval(()=>{if(JV.on)refresh()},1000);
-/* picking: screen distance to each figure and its pillar */
-function pick(x,y){let best=null,bd=MOB?34:22;const a=new THREE.Vector3(),b=new THREE.Vector3();for(const n of NODES){a.copy(n.pos).project(camera);b.copy(n.pos).setY(n.pos.y+FH*6).project(camera);if(a.z>1)continue;
- const ax=(a.x+1)/2*W,ay=(1-a.y)/2*H,bx=(b.x+1)/2*W,by=(1-b.y)/2*H,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)),d=Math.hypot(x-(ax+t*dx),y-(ay+t*dy));if(d<bd){bd=d;best=n}}return best}
-let down=null;
-cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
-cv.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;if(!MOB&&e.pointerType==='mouse'&&!busy)hover(pick(mx,my))});
-cv.addEventListener('pointerup',e=>{if(!down)return;const m=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(m>7||busy)return;const n=pick(e.clientX,e.clientY);if(n)choose(n);else if(SEL)select(null)});
-$('jvdash').onclick=e=>{e.stopPropagation();JV.audioInit();open(NODES[NODES.length-1])};
-if(MOB)$('jvhint').textContent='Drag to look · Pinch to zoom · Tap a figure';
-/* ---- loop ---- */
-let last=performance.now();const fwd=new THREE.Vector3();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!JV.on||document.hidden)return;
- if(inDesk&&!fly&&DESK.classList.contains('on')&&DESK.style.opacity!=='0'){return}
- U.uT.value+=dt;
- camera.getWorldDirection(fwd);const fl=Math.hypot(fwd.x,fwd.z)||1,fx=fwd.x/fl,fz=fwd.z/fl;for(const f of FLOORS)f.m.uniforms.uC.value.set(camera.position.x+fx*f.L*f.off,camera.position.z+fz*f.L*f.off);
- for(const b of BEAMS)b.rotation.y=Math.atan2(camera.position.x-b.position.x,camera.position.z-b.position.z);
- for(const n of NODES)n.beam.rotation.y=Math.atan2(camera.position.x-n.pos.x,camera.position.z-n.pos.z);
- for(const b of BURST)if(b.visible)b.rotation.y=Math.atan2(camera.position.x-b.position.x,camera.position.z-b.position.z);
- if(fly){const t=Math.min(1,(now-fly.s)/fly.d),k=(fly.e||ease)(t);camera.position.lerpVectors(fly.p0,fly.p1,k);ctl.target.lerpVectors(fly.t0,fly.t1,k);camera.lookAt(ctl.target);if(fly.onT)fly.onT(t);if(t>=1){const f=fly;fly=null;ctl.enabled=true;ctl.update();f.done&&f.done()}}
- else{if(!ctl.autoRotate&&!busy&&!inDesk&&idleT&&now-idleT>9000)ctl.autoRotate=true;ctl.update()}
- composer.render();tick()}
-requestAnimationFrame(frame);
-/* ---- called by part 1 ---- */
-JV.showGalaxy=function(intro,back){$('jvgal').classList.add('on');refresh();busy=false;
- if(intro){camera.position.set(HOME.pos.x,HOME.pos.y+18,HOME.pos.z+34);ctl.target.copy(HOME.tgt).setY(HOME.tgt.y+4);flyTo(HOME.pos.clone(),HOME.tgt.clone(),3400,()=>{ctl.autoRotate=true;replayVisible(true);if(intro&&!tourDone())setTimeout(()=>JV.startTour(false),900)})}
- else if(back&&JV.lastView){const lv=JV.lastView;camera.position.copy(lv.pos).add(new THREE.Vector3(0,3,12));flyTo(lv.pos.clone(),lv.tgt.clone(),1300,()=>{idleT=performance.now()})}};
-/* ---- JARVIS guided tour: after boot + greeting, the camera flies to each desk in turn while JARVIS narrates that stop; ends with a wrap-up and returns home. Once per session. ---- */
-const TOUR={doc:null,age:1e9,on:false,i:-1,tok:0,src:null,raf:0,timer:0,fetched:0};
-const TOUR_MAX_AGE=1800;
-JV.fetchTour=function(){TOUR.fetched=Date.now();return fetch('tour/state',{cache:'no-store'}).then(r=>{TOUR.age=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(d=>{if(d&&Array.isArray(d.stops)&&d.stops.length){TOUR.doc=d;if(JV.ctx)JV.preloadTour()}return d}).catch(()=>null)};
-JV.fetchTour();
-function tourFresh(){if(!TOUR.doc)return false;const ageS=(Date.now()/1000-(+TOUR.doc.ts||0));return ageS<TOUR_MAX_AGE}
-function tourDone(){try{return sessionStorage.getItem('jv_tour')==='1'}catch(e){return false}}
-function markTourDone(){try{sessionStorage.setItem('jv_tour','1')}catch(e){}}
-const capEl=$('jvcap'),skipBtn=$('jvskipTour'),replayBtn=$('jvreplay'),listenBtn=$('jvlisten');
-function replayVisible(v){replayBtn.classList.toggle('on',!!v&&!TOUR.on&&tourFresh())}
-function stopTourAudio(){if(TOUR.src){try{TOUR.src.stop()}catch(e){}TOUR.src=null}cancelAnimationFrame(TOUR.raf);clearTimeout(TOUR.timer);clearTimeout(TOUR.timer2)}
-function captionSentences(text,wb,dur){
- // group word timings into sentences -> [{t0,words:[{t,w}]}]
- const sents=[];let curS={t0:0,words:[]};
- const src=(wb&&wb.length)?wb:text.split(/\s+/).map((w,i,a)=>[dur*i/a.length,w]);
- for(const [t,w] of src){if(!curS.words.length)curS.t0=t;curS.words.push({t,w});if(/[.!?]["']?$/.test(w)){sents.push(curS);curS={t0:0,words:[]}}}
- if(curS.words.length)sents.push(curS);return sents}
-function showCaption(stop,dur){
- const sents=captionSentences(stop.text,stop.wb,dur);let idx=-1,spans=[],wi=-1;
- const render=i=>{const s=sents[i];capEl.innerHTML='<span class="tt">'+esc(stop.title||'')+'</span>'+s.words.map((w,j)=>'<span data-i="'+j+'">'+esc(w.w)+' </span>').join('');spans=Array.from(capEl.querySelectorAll('span[data-i]'));wi=-1};
- const tick=el=>{if(!TOUR.on)return;const t=el();let i=0;for(let j=0;j<sents.length;j++)if(t>=sents[j].t0-.05)i=j;
-  if(i!==idx){idx=i;render(i)}
-  const ws=sents[i].words;let c=-1;for(let j=0;j<ws.length;j++)if(t>=ws[j].t-.05)c=j;
-  if(c!==wi){for(let j=0;j<spans.length;j++)spans[j].classList.toggle('on',j<=c);wi=c}   // DOM only touched when the spoken word changes
-  TOUR.raf=requestAnimationFrame(()=>tick(el))};
- return tick}
-function tourView(n){ // camera spot in front of a figure (same geometry as the fly-in to a desk, a little further back)
- const head=n.pos.clone().setY(n.pos.y+FH*.6),dir=camera.position.clone().sub(head).setY(0);if(dir.lengthSq()<1e-6)dir.set(0,0,1);dir.normalize();
- const dd=n.k==='overview'?(MOB?15:19):(MOB?9:11);return{pos:head.clone().add(dir.multiplyScalar(dd)).add(new THREE.Vector3(0,n.k==='overview'?1.6:.6,0)),tgt:head}}
-function nodeOf(k){return NODES.find(n=>n.k===k)}
-function endTour(skipped){if(!TOUR.on)return;TOUR.on=false;TOUR.tok++;stopTourAudio();markTourDone();root.classList.remove('tour');
- skipBtn.classList.remove('on');listenBtn.classList.remove('on');capEl.classList.remove('on');
- for(const q of NODES){q.beam.material.uniforms.uI.value=q.base}
- flyTo(HOME.pos.clone(),HOME.tgt.clone(),skipped?1200:1700,()=>{ctl.autoRotate=true;idleT=performance.now();replayVisible(true)})}
-const FLY_FIRST=1700,FLY_MS=1050,LEAD=.62;   // next stop's line starts when its flight is 62% done; the flight starts that long before the previous line ends
-const eT=t=>t*t*t*(t*(t*6-15)+10);             // smootherstep: no velocity jump at either end
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function tourKey(st){return 'tour_'+st.k+'_'+TOUR.doc.ts}
-JV.preloadTour=function(){if(!TOUR.doc||!JV.ctx||JV.mute)return Promise.resolve();   // decode every stop's audio up front so no stop waits on decoding
- return Promise.all(TOUR.doc.stops.map(st=>st.mp3?Promise.resolve(JV.loadB64(tourKey(st),st.mp3)).catch(()=>null):null))};
-function beginStop(stop,tok){ // starts this stop's audio + captions now; resolves {dur,ended}
- const fallback=()=>{const words=stop.text.split(/\s+/).length,dur=Math.max(3,words/2.8),t0=performance.now();
-  showCaption(stop,dur)(()=>(performance.now()-t0)/1000);capEl.classList.add('on');
-  return{dur,ended:new Promise(r=>{TOUR.timer=setTimeout(r,dur*1000)})}};
- if(JV.mute||!JV.ctx||!stop.mp3)return Promise.resolve(fallback());
- if(JV.ctx.state==='suspended'){JV.ctx.resume&&JV.ctx.resume()}
- return Promise.resolve(JV.loadB64(tourKey(stop),stop.mp3)).then(b=>{if(tok!==TOUR.tok)return{dur:0,ended:Promise.resolve()};JV.stopVoice();
-  const s=JV.ctx.createBufferSource();s.buffer=b;s.connect(JV.gain);const t0=JV.ctx.currentTime;s.start();TOUR.src=s;
-  showCaption(stop,b.duration)(()=>JV.ctx.currentTime-t0);capEl.classList.add('on');
-  if(JV.ctx.state!=='running'){listenBtn.classList.add('on')}
-  return{dur:b.duration,ended:new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(TOUR.timer);r()};s.onended=fin;TOUR.timer=setTimeout(fin,b.duration*1000+1200)})}}).catch(()=>fallback())}
-async function runTour(){
- if(TOUR.on)return;TOUR.on=true;const tok=++TOUR.tok;root.classList.add('tour');ctl.autoRotate=false;select(null);hover(null);
- replayBtn.classList.remove('on');skipBtn.classList.add('on');
- const stops=TOUR.doc.stops.filter(s=>nodeOf(s.k));
- await Promise.race([JV.preloadTour(),sleep(5000)]);if(tok!==TOUR.tok)return;
- let prev=null;
- const goTo=(i,ms)=>{const n=nodeOf(stops[i].k);   // fly to stop i; resolves when the flight is LEAD of the way there (audio starts then)
-  if(prev){prev.beam.material.uniforms.uM.value=COLOR_PILLAR[prev.k]?.5:0}prev=n;
-  for(const q of NODES)q.beam.material.uniforms.uI.value=q===n?1.7:q.base;n.beam.material.uniforms.uM.value=.85;
-  const v=tourView(n);if(i===0)capEl.classList.remove('on');TOUR.i=i;let fired=false,res;const p=new Promise(r=>res=r);
-  flyTo(v.pos,v.tgt,ms,()=>{if(!fired){fired=true;res()}},t=>{if(!fired&&t>=LEAD){fired=true;res()}},eT);return p};
- let at=goTo(0,FLY_FIRST);
- for(let i=0;i<stops.length;i++){await at;if(tok!==TOUR.tok)return;
-  const a=await beginStop(stops[i],tok);if(tok!==TOUR.tok)return;
-  if(i+1<stops.length){const lead=Math.max(0,a.dur*1000-FLY_MS*LEAD-30);let go;at=new Promise(r=>go=r);
-   TOUR.timer2=setTimeout(()=>{if(tok===TOUR.tok)goTo(i+1,FLY_MS).then(go)},lead)}
-  await a.ended;if(tok!==TOUR.tok)return}
- if(prev)prev.beam.material.uniforms.uM.value=COLOR_PILLAR[prev.k]?.5:0;
- if(tok!==TOUR.tok)return;endTour(false)}
-JV.startTour=function(manual){if(TOUR.on||inDesk)return;
- if(!tourFresh()){if(Date.now()-TOUR.fetched>20000)JV.fetchTour().then(()=>{if(tourFresh())JV.startTour(manual)});return}
- if(!manual&&tourDone())return;
- if(manual)JV.audioInit();markTourDone();runTour()};
-skipBtn.onclick=e=>{e.stopPropagation();JV.audioInit();endTour(true)};
-replayBtn.onclick=e=>{e.stopPropagation();JV.audioInit();JV.startTour(true)};
-listenBtn.onclick=e=>{e.stopPropagation();JV.audioInit();if(JV.ctx&&JV.ctx.resume)JV.ctx.resume();listenBtn.classList.remove('on')};
-// user grabs the camera during the tour -> hand control over
-ctl.addEventListener('start',()=>{if(TOUR.on)endTour(true)});
-
-JV.galaxyReady=true;JV.debug={NODES,camera,ctl,HOME,pick,hover,select,open,backToWorld,project:(n)=>{const a=n.pos.clone().setY(n.pos.y+FH*.5).project(camera);return[(a.x+1)/2*W,(1-a.y)/2*H]}};
-})();
-</script></body></html>
+<script type="module" src="galaxy.js?v=1"></script>
+</body></html>
