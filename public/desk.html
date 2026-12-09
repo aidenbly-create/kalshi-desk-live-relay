@@ -176,7 +176,7 @@ body.no3d #core3d .orb{display:block}
 .tl::-webkit-scrollbar{display:none}
 .tl div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl div.nw{animation:tin .6s ease}
-@keyframes tin{from{opacity:0;transform:translateX(-6px);background:var(--accA)}to{opacity:1}}
+@keyframes tin{from{opacity:.4;transform:translateX(-6px);background:var(--accA)}to{opacity:1}}
 .tl time{color:var(--dim);margin-right:7px}.tl .dk{font-weight:700;margin-right:6px}.tl .ac{font-weight:600;margin-right:6px}.tl b{color:#e4e6ee;font-weight:600}
 #ttabs{display:none}
 /* tooltip, details, palette */
@@ -794,7 +794,7 @@ function termLines(){const K=S.k,P=S.p,O=S.o;const scan=TACC.scan.slice(),dec=[]
  const srt=a=>a.filter(x=>x.t).sort((a,b)=>b.t-a.t).slice(0,70);return{scan:srt(scan),dec:srt(dec),fill:srt(fill)}}
 const SEEN={scan:new Set(),dec:new Set(),fill:new Set()};const TKEY={};
 function renderTerms(){const T=termLines();for(const id of['scan','dec','fill']){const arr=T[id];const key=arr.slice(0,8).map(x=>x.t+x.h.length).join();if(key===TKEY[id])continue;TKEY[id]=key;const first=!SEEN[id].size;
- $('tl-'+id).innerHTML=arr.map(x=>{const kk=x.t+'|'+x.h.length;const nw=!first&&!SEEN[id].has(kk);SEEN[id].add(kk);return`<div${nw?' class="nw"':''}><time>${f24.format(new Date(x.t*1000))}</time><span class="dk" style="color:${DESKS[x.k].acc}">${x.k==='k'?'KAL':x.k==='p'?'PRP':'0DT'}</span><span class="ac" style="color:${x.a[1]}">${esc(x.a[0])}</span>${x.h}</div>`}).join('')||'<div>waiting for desk activity…</div>'}
+ let nwc=0;$('tl-'+id).innerHTML=arr.map(x=>{const kk=x.t+'|'+x.h.length;const nw=!first&&!SEEN[id].has(kk)&&nwc++<3;SEEN[id].add(kk);return`<div${nw?' class="nw"':''}><time>${f24.format(new Date(x.t*1000))}</time><span class="dk" style="color:${DESKS[x.k].acc}">${x.k==='k'?'KAL':x.k==='p'?'PRP':'0DT'}</span><span class="ac" style="color:${x.a[1]}">${esc(x.a[0])}</span>${x.h}</div>`}).join('')||'<div>waiting for desk activity…</div>'}
  const K=S.k;$('tn-scan').textContent=K&&K.hb&&K.hb.stats?(K.hb.stats.scanned||0).toLocaleString()+' / cycle':'';$('tn-dec').textContent=K&&K.decisions_today?K.decisions_today.toLocaleString()+' today':'';
  let tt=0;for(const k of KEYS)if(M[k])tt+=M[k].trades;$('tn-fill').textContent=tt+' trades today'}
 document.querySelectorAll('#ttabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#ttabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.term').forEach(t=>t.classList.toggle('on',t.dataset.t===b.dataset.t))});
