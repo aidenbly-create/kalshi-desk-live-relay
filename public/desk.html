@@ -598,7 +598,7 @@ JV.voiceDoc=null;JV.voiceAge=1e9;
 JV.fetchVoice=function(){return fetch('voice/state',{cache:'no-store'}).then(function(r){JV.voiceAge=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(function(d){if(d&&d.base&&d.full)JV.voiceDoc=d;return d}).catch(function(){return null})};
 JV.pickGreeting=function(){var d=JV.voiceDoc,S=window.JVS;
  if(d&&JV.voiceAge<180){var f=d.facts||{},full=false;
-  if(S&&S.n===f.desks_n&&f.desks_ok===f.desks_n&&Math.abs(Math.round(S.tpl)-Math.round(f.today_pnl))<=1)full=true;
+  if(S&&S.n===f.desks_n&&f.desks_ok===f.desks_n&&Math.abs(Math.round(S.tpl)-Math.round(f.today_pnl))<=(+f.tol||1))full=true;
   var v=full?d.full:d.base;return{text:v.text,key:'live_'+(full?'full':'base'),b64:v.mp3}}
  var p=period();return{text:FIX[p],key:'g_'+p}};
 JV.greetLine=function(){var g=JV.pickGreeting();JV.greet=g.text;return g};
