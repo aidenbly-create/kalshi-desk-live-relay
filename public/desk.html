@@ -314,6 +314,7 @@ body.no3d #core3d .orb{display:block}
 .nxt b{font-size:11.5px;font-weight:650;color:#eef0f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nxt span{font:500 10.5px var(--mono);color:var(--mut);grid-column:2;grid-row:1;text-align:right}.nxt b{grid-column:1/3}.desk[data-d=b] .cnt,.desk[data-d=n] .cnt{display:none}.prob{margin-left:auto;align-self:center}
 @media (min-width:901px) and (max-width:1750px){.hr{display:none}}
+.dh .row1 b{white-space:nowrap}
 .fl{animation:ff 1s}@keyframes ff{0%{text-shadow:0 0 14px currentColor}}
 .desk[data-d=b] .dh .row1 em,.desk[data-d=n] .dh .row1 em{display:none}
 @media (min-width:901px) and (max-width:1900px){.desk[data-d=b] .dspk,.desk[data-d=n] .dspk,.desk[data-d=p] .dspk,.desk[data-d=o] .dspk{display:none}.desk[data-d=b] .stats,.desk[data-d=n] .stats,.desk[data-d=p] .stats,.desk[data-d=o] .stats{gap:12px}.desk[data-d=b] .st span,.desk[data-d=n] .st span,.desk[data-d=p] .st span,.desk[data-d=o] .st span{font-size:13.5px}.desk[data-d=b] .st.eq span,.desk[data-d=n] .st.eq span,.desk[data-d=p] .st.eq span,.desk[data-d=o] .st.eq span{font-size:17px}}
@@ -746,7 +747,7 @@ const R3={
   else if(!s.up)status=['bad','DESK OFFLINE'];
   else if(s.loopAge!=null&&s.loopAge>180)status=['bad','STALLED '+dur(s.loopAge)];
   else if(isOpen)status=['live',s.open.length?'LIVE · '+(s.isB?s.open.map(p=>p.sym).join('+')+' HELD':s.open[0].side):s.isB?'LIVE · OPEN':'LIVE · WATCHING'];
-  else status=['wait',ne?'ARMED · '+(etDate(ne.ts)===td?fHM.format(new Date(ne.ts*1000)):fWD.format(new Date(ne.ts*1000)).toUpperCase().replace(',','')):'ARMED'];
+  else status=['wait',ne?'ARMED · '+fHM.format(new Date(ne.ts*1000)):'ARMED'];
   const ok=age<=120&&s.up&&!(s.loopAge!=null&&s.loopAge>180);
   return{eq:s.eq,today:s.pnl,start:s.ds,win:W+Lc?W/(W+Lc):null,w:W,l:Lc,wl:W+'W / '+Lc+'L',open:s.open.length,risk:s.open.reduce((a,p)=>a+(p.value||0),0),trades:tc.length+s.open.length,status,series:s.series,ok,idle:!isOpen,closedN:s.closed.length}}
 };
