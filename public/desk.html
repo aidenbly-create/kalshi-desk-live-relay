@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<link rel="modulepreload" href="galaxy.js?v=3">
+<link rel="modulepreload" href="galaxy.js?v=4">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
 <script>/* start the sky download during HTML parse, before three.js arrives */
 (function(){var q=new URLSearchParams(location.search),look=(q.get('look')||'C').toUpperCase();if(look!=='A'&&look!=='B')look='C';
@@ -487,6 +487,7 @@ body.v-t .lr{font-size:14.5px;padding:6px 0}body.v-m .al{font-size:14.5px;paddin
 .jvl b{display:block;font-weight:700;font-size:12.5px;letter-spacing:0;color:#d8d8d8;text-shadow:0 0 5px #000,0 0 2px #000}
 .jvl i{display:block;font-style:normal;margin-top:2px;font:700 8px Manrope,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#7c7c7c;text-shadow:0 0 4px #000}
 .jvl.hov b,.jvl.sel b{color:#fff}.jvl.hov i,.jvl.sel i{color:#b0b0b0}
+.jvlead{position:absolute;left:0;top:0;height:1px;background:rgba(226,226,226,.5);transform-origin:0 50%;pointer-events:none;z-index:1}
 #jv.mob .jvl b{font-size:11.5px}#jv.mob .jvl i{font-size:7.5px}
 #jvtip{position:absolute;left:0;top:0;min-width:150px;max-width:230px;pointer-events:none;opacity:0;transition:opacity .18s;padding:9px 11px 8px;border-radius:9px;background:rgba(0,0,0,.58);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);text-shadow:0 0 4px #000}
 #jvtip.on{opacity:1}
@@ -1986,5 +1987,5 @@ window.SCENE3D={setData,flyTo,reset,burst,setAccent,setActivity,layout:()=>{layo
 window.dispatchEvent(new Event('scene3d-ready'));
 })();
 </script>
-<script type="module" src="galaxy.js?v=3"></script>
+<script type="module" src="galaxy.js?v=4"></script>
 </body></html>
