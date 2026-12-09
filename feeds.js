@@ -1,14 +1,18 @@
 'use strict';
-// Round-3 PAPER futures/ETF desks feed (added 2026-12-08): "Daily Edge Book" + "Nasdaq Momentum (NAM, probation)".
+// Generic "latest JSON snapshot" feeds for the paper desks added after V2 (2026-12-08).
 // Self-contained like perps.js/options.js: wraps the request listener; unmatched requests fall through.
-//   POST /push-r3   (x-push-secret)   one JSON snapshot {ts, up, state, equity, ...} from the box
-//   GET  /d/<VIEW_TOKEN>/r3/state     latest snapshot ({} until the first push)
+//   POST /push-<name>   (x-push-secret)   one JSON snapshot from the box
+//   GET  /d/<VIEW_TOKEN>/<name>/state     latest snapshot ({} until the first push)
+// Feeds: r3 (Daily Edge Book + NAM), ss (strategy-search book), trades (merged trade ledger for the Live Trades feed).
+// To add a feed: append its name to FEEDS below, push to /push-<name>, GET <name>/state.
 const zlib = require('zlib');
 const crypto = require('crypto');
-const MAX_MB = Number(process.env.R3_MAX_EGRESS_MB || 800);
+const FEEDS = ['r3', 'ss', 'trades'];
+const MAX_MB = Number(process.env.FEEDS_MAX_EGRESS_MB || 5000);
 function attach(server) {
-  const SECRET = process.env.PUSH_SECRET || '', BASE = '/d/' + (process.env.VIEW_TOKEN || '') + '/r3';
-  const st = { body: null, gz: null, at: 0 }, eg = { month: '', bytes: 0 };
+  const SECRET = process.env.PUSH_SECRET || '', ROOT = '/d/' + (process.env.VIEW_TOKEN || '');
+  const store = {}; for (const f of FEEDS) store[f] = { body: null, gz: null, at: 0 };
+  const eg = { month: '', bytes: 0 };
   const add = (n) => { const m = new Date().toISOString().slice(0, 7); if (eg.month !== m) { eg.month = m; eg.bytes = 0; } eg.bytes += n; };
   const same = (a, b) => { const A = Buffer.from(String(a)), B = Buffer.from(String(b)); return A.length === B.length && crypto.timingSafeEqual(A, B); };
   const send = (res, code, body, type, extra) => {
@@ -19,7 +23,9 @@ function attach(server) {
   };
   function handle(req, res) {
     const p = req.url.split('?')[0];
-    if (req.method === 'POST' && p === '/push-r3') {
+    const pm = req.method === 'POST' && /^\/push-([a-z0-9]+)$/.exec(p);
+    if (pm && store[pm[1]]) {
+      const st = store[pm[1]];
       if (!SECRET || !same(req.headers['x-push-secret'] || '', SECRET)) return send(res, 404, 'not found'), true;
       const chunks = []; let n = 0;
       req.on('data', (c) => { n += c.length; if (n > 2 << 20) { req.destroy(); return; } chunks.push(c); });
@@ -30,11 +36,15 @@ function attach(server) {
       return true;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
-    if (p === BASE + '/state') {
+    const gm = new RegExp('^' + ROOT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/([a-z0-9]+)/state$').exec(p);
+    if (gm && store[gm[1]]) {
+      const st = store[gm[1]];
       if (eg.bytes > MAX_MB * 1e6) return send(res, 503, '{"budget":true}', 'application/json'), true;
       if (!st.body) return send(res, 200, '{}', 'application/json'), true;
+      const etag = '"' + st.at + '"';   // clients send If-None-Match -> 304 with no body (saves bandwidth when nothing changed)
+      if (req.headers['if-none-match'] === etag) return send(res, 304, '', 'application/json', { ETag: etag }), true;
       const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); const b = gz ? st.gz : st.body; add(b.length);
-      return send(res, 200, b, 'application/json', Object.assign({ Vary: 'Accept-Encoding', 'X-Relay-Age': String((Date.now() - st.at) / 1000) },
+      return send(res, 200, b, 'application/json', Object.assign({ ETag: etag, Vary: 'Accept-Encoding', 'X-Relay-Age': String((Date.now() - st.at) / 1000) },
         gz ? { 'Content-Encoding': 'gzip' } : {})), true;
     }
     return false;
