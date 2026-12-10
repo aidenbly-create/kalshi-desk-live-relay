@@ -354,7 +354,7 @@ function view(k){k=deskKey(k)||'p';const R=REG[k],s=S[k],m=M[k];
    v.sats=[['pos','Positions',s.open.length+' open'],['tr','Trades',m.trades+' today'],['rule','Sleeves',Object.keys(s.comps||{}).length+' active'],['risk','Exposure',s.gross!=null?(s.gross*100).toFixed(0)+'%':'—']];
    v.positions=s.open.slice().sort((a,b)=>(b.value||0)-(a.value||0)).map(p=>({t1:p.sym+' '+p.side.toLowerCase(),t2:m$(p.value)+(p.sleeves&&p.sleeves[0]?' · '+(SS.NAME[p.sleeves[0]]||p.sleeves[0]):''),r:p.mark!=null?'$'+px(p.mark):'',u:p.upnl}));
    v.cards.push({h:'Sleeves',sub:'exposure per $1',rows:Object.entries(ex).sort((a,b)=>b[1]-a[1]).map(e=>[SS.NAME[e[0]]||e[0],(e[1]*100).toFixed(1)+'%'])});}
- else if(k==='x'){const a=((TEAMDOC||{}).state||{}).account||{};
+ else if(k==='x'){const a=((TEAMDOC||{}).state||{}).account||{};v.hist=((TEAMDOC||{}).state||{}).history||null;
    v.stats=[['Life','#'+(s.life.id!=null?s.life.id:'?')],['Goal',m$(a.goal,0)],['Shield',String(s.shield.status||'—')],['Entries today',String(s.shield.entries_today!=null?s.shield.entries_today:'—')]];
    v.sats=[['pos','Positions',s.open.length+' open'],['tr','Trades',m.trades+' today'],['rule','Strategy',String(s.life.arm||'—').replace(/_/g,' ')],['risk','Ends below',m$(s.life.ends_below,0)]];
    v.cards.push({h:'Roles',sub:'bot team',rows:Object.entries(s.roles||{}).map(([n,r])=>[n,r.err?'error':(r.status||'ok')])});}
