@@ -46,11 +46,12 @@ function ack(){if(!ACKB.length||!JV.ctx||JV.mute)return;var i=Math.floor(Math.ra
 function setOn(v){btn.classList.toggle('on',v);[].forEach.call(document.querySelectorAll('[data-talk]'),function(b){b.classList.toggle('on',v)});try{window.onJVState&&window.onJVState(v?'listen':busy?'busy':'idle')}catch(e){}}
 function fail(msg,hintText,showType){busy=false;duck(false);show(null,msg);setHint(hintText||'');if(showType)typed(true);hideLater(hintText||showType?14000:6000)}
 /* ---- the answer pipeline (shared by typed, Web Speech and recorded questions) ---- */
-function begin(){stopAns();chain=Promise.resolve();if(JV.stopVoice)JV.stopVoice();duck(true);busy=true;setHint('');loadAcks();ack()}
-function sendJSON(q){q=(q||'').replace(/\s+/g,' ').trim();if(!q)return;if(Date.now()-lastAsk<5000){show(q,'Give me a moment between questions, sir.');hideLater(3500);return}
+/* no canned 'one moment' clip any more: the box now speaks the live answer itself within ~1.5 s, so the first thing sir hears is the real number */
+function begin(){stopAns();chain=Promise.resolve();if(JV.stopVoice)JV.stopVoice();duck(true);busy=true;setHint('')}
+function sendJSON(q){q=(q||'').replace(/\s+/g,' ').trim();if(!q)return;if(q===JV._lastQ&&Date.now()-lastAsk<1500)return;JV._lastQ=q;  /* never refused: a question asked while JARVIS is busy is queued on the box and answered next */
  lastAsk=Date.now();begin();var tok=playTok;show(q,'Thinking',true);inp.value='';
  fetch('ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:ctxQ(q)})}).then(parseResp).then(function(x){started(x,tok)}).catch(function(){fail('I can\u2019t reach the desks right now, sir.')})}
-function sendAudio(blob){if(Date.now()-lastAsk<5000){fail('Give me a moment between questions, sir.');return}
+function sendAudio(blob){
  if(blob.size>1000000){fail('That recording was too long, sir. Do keep it short.');return}
  lastAsk=Date.now();begin();var tok=playTok;show('','Thinking',true);var mt=(blob.type||'audio/webm').split(';')[0];
  fetch('ask-audio',{method:'POST',headers:{'Content-Type':mt},body:blob}).then(parseResp).then(function(x){started(x,tok)}).catch(function(){fail('I can\u2019t reach the desks right now, sir.')})}
@@ -91,7 +92,7 @@ function startRec(){if(!CAN_REC){fail('This browser can\u2019t record audio, sir
   lvT=setInterval(function(){var now=Date.now(),el=now-t0;
    if(an){an.getByteTimeDomainData(buf);var sum=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;sum+=v*v}var rms=Math.sqrt(sum/buf.length);
     if(rms>peak)peak=rms;if(el<500){floor=Math.min(0.04,Math.max(floor,rms))}else{var thr=Math.max(0.03,floor*2.5);if(rms>thr){spoke=true;lastLoud=now}}
-    if(spoke&&now-lastLoud>1500)return stopRec(true);if(!spoke&&el>7000)return stopRec(false)}
+    if(spoke&&now-lastLoud>1000)return stopRec(true);if(!spoke&&el>7000)return stopRec(false)}
    if(el>15000)stopRec(true)},80);
   mr.onstop=function(){clearInterval(lvT);s.getTracks().forEach(function(t){t.stop()});try{acx&&acx.close()}catch(e){}acx=null;stream=null;var send=mr._send,blob=new Blob(chunks,{type:(mr.mimeType||mime||'audio/webm')});
    if(!send||blob.size<1500||(an&&!spoke&&peak>0&&peak<0.015)){fail('I didn\u2019t hear anything, sir.');return}
@@ -99,7 +100,7 @@ function startRec(){if(!CAN_REC){fail('This browser can\u2019t record audio, sir
   try{mr.start()}catch(e){mode=null;setOn(false);fail('This browser can\u2019t record audio, sir.','',true)}
  }).catch(function(e){mode=null;setOn(false);micBlocked()})}
 /* ---- button: tap to start, tap again (or release after a hold, or 1.5 s of silence) to send ---- */
-function press(){if(JV.audioInit)JV.audioInit();loadAcks();
+function press(){if(JV.audioInit)JV.audioInit();
  if(listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(e){}}return}
  if(busy){stopAns();busy=false;cur=null}
  if(INAPP&&!CAN_REC){fail('I can\u2019t reach the microphone, sir.','This in-app browser blocks the microphone. Open this page in Safari or Chrome. You can also type your question.',true);return}
