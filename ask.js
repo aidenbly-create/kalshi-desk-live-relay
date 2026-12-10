@@ -7,13 +7,15 @@
 //   GET  /ask-pull?wait=20      (x-push-secret)  box long-polls for new questions -> {qs:[{id,q,ts}]}
 //   POST /ask-answer            (x-push-secret)  box posts {id,stage:"heard"|"thinking"|"done"|"error",q?,text,mp3(b64),dur}
 // Question text is untrusted: it is length-capped and control-char-stripped here and only ever used as quoted text inside the LLM prompt on the box.
+//   GET  /d/<VIEW_TOKEN>/ask/<id>?v=<n>&p=<parts played>&wait=15  long-poll: returns as soon as the box posts something new; parts[] = spoken sentences (mp3) after index p
+//   GET  /d/<VIEW_TOKEN>/acks   instant 'thinking' clips the page plays the moment a question is sent;  POST /ask-acks (secret) {lines:[{text,mp3,dur}]}
 // Limits: 1 question / 5 s and 60 / hour across the dashboard, 10 waiting at once, 300 chars, 2 KB body. Memory only; entries expire after 15 min.
 const crypto = require('crypto');
 const MAX_Q = 300, MIN_GAP_MS = 5000, PER_HOUR = 60, MAX_PENDING = 10, MAX_AUDIO = 1 << 20, TTL_MS = 15 * 60 * 1000, MAX_ANSWER = 2 << 20;
 function attach(server) {
   const SECRET = process.env.PUSH_SECRET || '', ROOT = '/d/' + (process.env.VIEW_TOKEN || '');
   const same = (a, b) => { const A = Buffer.from(String(a)), B = Buffer.from(String(b)); return A.length === B.length && crypto.timingSafeEqual(A, B); };
-  const recs = new Map(); const times = []; let waiters = []; let lastAsk = 0;
+  const recs = new Map(); const times = []; let waiters = []; let lastAsk = 0; let acks = []; const watchers = new Map();   // watchers: id -> [{res,t,v,p}] long-pollers waiting for a new version
   const send = (res, code, body, extra) => {
     const b = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
     res.writeHead(code, Object.assign({ 'Content-Type': 'application/json', 'Content-Length': b.length, 'Cache-Control': 'no-store',
@@ -27,6 +29,10 @@ function attach(server) {
   const pendingList = () => [...recs.values()].filter((r) => r.stage === 'queued' && !r.taken);
   function wake() { const ps = pendingList(); if (!ps.length) return; const w = waiters; waiters = [];
     for (const x of w) { clearTimeout(x.t); ps.forEach((r) => { r.taken = true; }); send(x.res, 200, { qs: ps.map((r) => ({ id: r.id, q: r.q, audio: !!r.audio, mime: r.mime, ts: r.ts / 1000 })) }); } }
+  const view = (r, p) => { const o = { id: r.id, ver: r.ver, stage: r.stage, q: r.q, text: r.text, err: r.err };
+    if (r.parts && r.parts.length) { o.parts = r.parts.slice(p || 0); o.np = r.parts.length; if (r.n) o.n = r.n; } else { o.mp3 = r.mp3; o.dur = r.dur; o.np = 0; } return o; };
+  const notify = (r) => { const ws = watchers.get(r.id); if (!ws || !ws.length) return; watchers.delete(r.id);
+    for (const w of ws) { clearTimeout(w.t); send(w.res, 200, view(r, w.p)); } };
   function handle(req, res) {
     const u = req.url.split('?'); const p = u[0], qs = new URLSearchParams(u[1] || '');
     const limited = (res) => { gc(); const now = Date.now();
@@ -66,8 +72,22 @@ function attach(server) {
     }
     const gm = req.method === 'GET' && p.startsWith(ROOT + '/ask/') && /^[0-9a-f]{12}$/.exec(p.slice(ROOT.length + 5));
     if (gm) { const r = recs.get(gm[0]); if (!r) return send(res, 404, { error: 'unknown or expired' }), true;
-      if (+qs.get('v') >= r.ver) return send(res, 200, { id: r.id, ver: r.ver, same: true, stage: r.stage }), true;
-      return send(res, 200, { id: r.id, ver: r.ver, stage: r.stage, q: r.q, text: r.text, mp3: r.mp3, dur: r.dur, err: r.err }), true; }
+      const pk = Math.max(0, +qs.get('p') || 0), v = +qs.get('v') || 0, wait = Math.min(20, Math.max(0, +qs.get('wait') || 0)) * 1000;
+      if (v >= r.ver) {
+        if (wait && r.stage !== 'done' && r.stage !== 'error') {      // long-poll: hold until the box posts something new (acts like a push)
+          const w = { res, p: pk, t: setTimeout(() => { const l = (watchers.get(r.id) || []).filter((x) => x !== w); l.length ? watchers.set(r.id, l) : watchers.delete(r.id); send(res, 200, { id: r.id, ver: r.ver, same: true, stage: r.stage }); }, wait) };
+          if (!watchers.has(r.id)) watchers.set(r.id, []); watchers.get(r.id).push(w);
+          req.on('close', () => { clearTimeout(w.t); const l = (watchers.get(r.id) || []).filter((x) => x !== w); l.length ? watchers.set(r.id, l) : watchers.delete(r.id); });
+          return true; }
+        return send(res, 200, { id: r.id, ver: r.ver, same: true, stage: r.stage }), true; }
+      return send(res, 200, view(r, pk)), true; }
+    if (req.method === 'GET' && p === ROOT + '/acks') return send(res, 200, { lines: acks }), true;
+    if (req.method === 'POST' && p === '/ask-acks') {
+      if (!SECRET || !same(req.headers['x-push-secret'] || '', SECRET)) return send(res, 404, 'not found'), true;
+      readBody(req, MAX_ANSWER, (body) => { let a; try { a = JSON.parse(body); } catch (_) { return send(res, 400, { error: 'bad json' }); }
+        acks = (Array.isArray(a.lines) ? a.lines : []).slice(0, 12).filter((l) => l && typeof l.mp3 === 'string' && typeof l.text === 'string').map((l) => ({ text: l.text.slice(0, 80), mp3: l.mp3, dur: +l.dur || 0 }));
+        send(res, 200, { ok: true, n: acks.length }); });
+      return true; }
     if (req.method === 'GET' && p === '/ask-pull') {
       if (!SECRET || !same(req.headers['x-push-secret'] || '', SECRET)) return send(res, 404, 'not found'), true;
       gc(); const ps = pendingList();
@@ -81,11 +101,12 @@ function attach(server) {
       readBody(req, MAX_ANSWER, (body) => {
         let a; try { a = JSON.parse(body); } catch (_) { return send(res, 400, { error: 'bad json' }); }
         const r = a && recs.get(String(a.id)); if (!r) return send(res, 404, { error: 'unknown id' });
-        r.stage = ['heard', 'thinking', 'done', 'error'].includes(a.stage) ? a.stage : 'done';
+        r.stage = ['heard', 'thinking', 'part', 'done', 'error'].includes(a.stage) ? a.stage : 'done';
         if (typeof a.q === 'string') r.q = a.q.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, MAX_Q);
         if (r.stage === 'done' || r.stage === 'error') r.audio = null;
-        if (typeof a.text === 'string') r.text = a.text.slice(0, 600); if (typeof a.mp3 === 'string') r.mp3 = a.mp3; if (typeof a.dur === 'number') r.dur = a.dur;
-        if (typeof a.err === 'string') r.err = a.err.slice(0, 200); r.ver++; send(res, 200, { ok: true });
+        if (r.stage === 'part') { r.parts = r.parts || []; if (r.parts.length < 6 && typeof a.mp3 === 'string') r.parts.push({ text: String(a.text || '').slice(0, 400), mp3: a.mp3, dur: +a.dur || 0 }); r.stage = 'speaking'; }
+        else { if (typeof a.text === 'string') r.text = a.text.slice(0, 600); if (typeof a.mp3 === 'string' && !(r.parts && r.parts.length)) r.mp3 = a.mp3; if (typeof a.dur === 'number') r.dur = a.dur; if (typeof a.n === 'number') r.n = a.n; }
+        if (typeof a.err === 'string') r.err = a.err.slice(0, 200); r.ver++; send(res, 200, { ok: true }); notify(r);
       });
       return true;
     }
