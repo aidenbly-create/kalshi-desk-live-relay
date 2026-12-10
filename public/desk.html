@@ -622,7 +622,7 @@ $('jvmute').onclick=toggleMute;drawMute();
 var BUF={},cur=null;
 JV.audioInit=function(){if(JV.ctx)return;try{var C=window.AudioContext||window.webkitAudioContext;JV.ctx=new C();JV.gain=JV.ctx.createGain();JV.gain.gain.value=JV.mute?0:1;JV.gain.connect(JV.ctx.destination);JV.ctx.resume&&JV.ctx.resume()}catch(e){JV.ctx=null}};
 function decode(ab){return new Promise(function(res,rej){try{var p=JV.ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}catch(e){rej(e)}})}
-JV.load=function(name,url){if(BUF[name])return BUF[name];BUF[name]=fetch(url||('voice/'+name+'.mp3')).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(function(ab){return JV.ctx?decode(ab):ab});BUF[name].catch(function(){BUF[name]=null});return BUF[name]};
+JV.load=function(name,url){if(BUF[name])return BUF[name];BUF[name]=fetch(url||('voice/'+name+'.mp3?v=wyman2')).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(function(ab){return JV.ctx?decode(ab):ab});BUF[name].catch(function(){BUF[name]=null});return BUF[name]};
 JV.loadB64=function(name,b64){var s=atob(b64),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);BUF[name]=decode(u.buffer);return BUF[name]};
 JV.stopVoice=function(){if(cur){try{cur.stop()}catch(e){}cur=null}}
 JV.play=function(name,url){if(!JV.ctx||JV.mute)return Promise.resolve(0);return Promise.resolve(JV.load(name,url)).then(function(b){if(!(b instanceof AudioBuffer)){BUF[name]=null;return JV.load(name,url)}return b}).then(function(b){JV.stopVoice();var s=JV.ctx.createBufferSource();s.buffer=b;s.connect(JV.gain);s.start();cur=s;return b.duration}).catch(function(){return 0})};
