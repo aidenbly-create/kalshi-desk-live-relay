@@ -8,7 +8,7 @@ module.exports=function({OUT,R,V,fonts,credit}){
  if(h.includes('realdesk/real.css'))throw new Error('real.css link not replaced');
  h=h.replace('</style></head>',`
 a.nv{text-decoration:none;cursor:pointer}a.nv:hover{color:var(--ink)}
-.fd b{min-width:0}.feed .fd b,#feed .fd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd.e{display:block}#feed .fd.e b,#feed .fd.e span{display:block;white-space:normal;overflow:visible;text-overflow:clip}#feed .fd.e span{margin-top:3px}.fd b{min-width:0}.feed .fd b,#feed .fd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pos .fd span:not(.p),#feed .fd span:not(.p){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .jpill{cursor:pointer}
 .tabs a{text-decoration:none;color:var(--ink3)}.tabs a.on{color:var(--ink)}

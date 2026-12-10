@@ -81,13 +81,13 @@ function render(){const v=L.view(K),H=L.home(),M=L.M;lastV=v;
  if(!v.module)B.push(`<section class="gl cd"><div class="h"><h3>$50K / month</h3></div><div class="goal">${ring(96,H.mtd/50000)}<b class="${cls(H.mtd)}">${s$(H.mtd)}</b><span>month to date · ${H.mtdParts.length} desks</span></div></section>`);
  const bh=B.join('');if(bh!==last){last=bh;$('bottom').innerHTML=bh;$('bottom').style.gridTemplateColumns=B.length===4?'1.35fr 1.15fr .9fr .85fr':B.length===3?'1.4fr 1fr .9fr':'1fr 1fr';if(chartOn)drawChart()}
  /* right column */
- const pos=v.positions||[];$('pc').textContent=v.module?(K==='me'?pos.length+' today':''):pos.length+' open';
+ const pos=v.positions||[];$('pc').textContent=v.module?(K==='me'?pos.length+' today':''):K==='t'?'top '+pos.length:K==='m'?pos.length+' sleeves':pos.length+' open';
  document.querySelector('.right .cd .h h3').textContent=K==='me'?'Schedule':K==='m'?'Allocation':K==='t'?'Leaders':'Live positions';
  $('pos').innerHTML=pos.length?pos.slice(0,MOB?6:4).map(p=>`<div class="fd"><b>${esc(p.t1)}</b><span class="p ${cls(p.u)}">${p.u!=null&&K!=='me'?s$(p.u):esc(p.r)}</span><span>${esc(p.t2)}</span></div>`).join('')+(pos.length>4&&!MOB?`<div class="fd"><span>+${pos.length-4} more</span></div>`:'')
   :`<div class="fd"><b>${K==='f'?'Private':'Flat'}</b><span>${K==='f'?'Balances are never sent to this page':'Nothing open right now'}</span></div>`;
  const feed=v.feed||[];document.querySelectorAll('.right .cd .h h3')[1].textContent=K==='me'?'Reminders':'Live trades';
  $('fc').textContent=feed.length?(feed.length>3?'latest 3 of '+feed.length:feed.length+' event'+(feed.length>1?'s':'')):'';
- $('feed').innerHTML=feed.length?feed.slice(0,3).map(f=>`<div class="fd"><b>${esc(f.text)}</b><span class="p ${cls(f.pnl)}">${f.pnl==null?(K==='me'?'':'<span style="color:var(--ink3)">opened</span>'):s$(f.pnl)}</span><span>${esc(f.sub)}</span></div>`).join(''):`<div class="fd"><b>${K==='f'?'Private':'No trades yet'}</b><span>${K==='f'?'Transactions stay on the box':'Fills appear here the moment they happen'}</span></div>`;
+ $('feed').innerHTML=feed.length?feed.slice(0,3).map(f=>`<div class="fd"><b>${esc(f.text)}</b><span class="p ${cls(f.pnl)}">${f.pnl==null?(K==='me'?'':'<span style="color:var(--ink3)">opened</span>'):s$(f.pnl)}</span><span>${esc(f.sub)}</span></div>`).join(''):`<div class="fd e"><b>${K==='f'?'Private':'No trades yet'}</b><span>${K==='f'?'Transactions stay on the box':'Fills appear here the moment they happen'}</span></div>`;
  $('jt').textContent='Desk brief · '+tET()+' ET';$('brief').innerHTML=(v.brief||[]).slice(0,MOB?4:3).map(s=>`<p>${esc(s)}</p>`).join('');
  orbit(v)}
 function drawChart(){if(lastV&&$('chart'))chart($('chart'),lastV.series,{color:'#ffdda0',pad:[10,8,22,50],base:lastV.dayStart})}
