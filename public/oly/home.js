@@ -14,8 +14,8 @@ window.DESKS_META=[
  {k:'f',name:'Finances',sub:'Read-only',acc:'#e9cf8f'},
  {k:'me',name:'Personal',sub:'ARES plan',acc:'#e3d3bd'}];
 window.fmt={usd:function(v,d){var s=Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});return(v<0?'−':'')+'$'+s},
- usdS:function(v,d){return(v<0?'−':'+')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})},
- cls:function(v){return v>.004?'up':v<-.004?'dn':'flat'}};
+ usdS:function(v,d){if(Math.abs(v)<.005)v=0;return(v===0?'':v<0?'−':'+')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})},
+ cls:function(v){return v>=.005?'up':v<=-.005?'dn':'flat'}};
 
 /* window.JVS for the home: same shape the V2 dashboard publishes ({M:{k:{eq,today,trades,open,status}},teq,tpl,ttr,n,ok}) plus the month-to-date goal */
 window.buildJVS=function(){var L=window.LIVE,h=L.home(),M={};
@@ -151,7 +151,7 @@ var VB={
  gl:function(D){var t=D.T0||{};return (D.ok!=null&&D.ok<D.ndesk?D.ok+' of '+D.ndesk:'All '+D.ndesk)+' desks reporting. <b>'+D.fmt.usdS(D.tpl)+'</b> paper P&amp;L today. Tournament is on day '+(t.day||1)+' of '+(t.days||30)+'.'},
  today:function(D){return '<div id="today" class="gl p in" data-d=".35"><div class="pt">Today<em>MARCUS</em></div><div class="srow"><span class="l o">Calendar</span><span class="v" style="color:#8a8378">Connect</span></div><div class="srow"><span class="l">Desks reporting</span><span class="v">'+(D.ok!=null?D.ok:D.ndesk)+' / '+D.ndesk+'</span></div><div class="srow"><span class="l">Tournament</span><span class="v">Day '+VB.day(D)+'</span></div><div class="srow"><span class="l w">Finances</span><span class="v">Read-only</span></div></div>'},
  tc:function(D){var t=D.T0||{};return '<div id="tcard" class="gl p in" data-d=".5"><div class="pt">Tournament<em>Day '+VB.day(D)+'</em></div><div class="big num" style="font-size:24px">'+(t.n||1000).toLocaleString('en-US')+'</div><div class="sm">strategies racing'+(t.eq!=null?' · best '+D.fmt.usd(t.eq):'')+'</div></div>'},
- td:function(rows,D){var r=rows.slice().sort(function(a,b){return b.pl-a.pl})[0]||{name:'—',pl:0};return '<div id="topd" class="gl p in" data-d=".6"><div class="pt">Top desk</div><div class="big" style="font-size:20px">'+r.name+'</div><div class="sm">'+D.pl(r.pl)+' today</div></div>'}};
+ td:function(rows,D){var r=rows.slice().sort(function(a,b){return b.pl-a.pl})[0]||{name:'—',pl:0};return '<div id="topd" class="gl p in" data-d=".6"><div class="pt">Top desk</div><div class="big" style="font-size:20px">'+(r.pl>=.005?r.name:'None up yet')+'</div><div class="sm">'+(r.pl>=.005?D.pl(r.pl)+' today':'every desk flat or down today')+'</div></div>'}};
 window.OL_REFRESH_V=function(P,rows,D){D.ok=(window.JVS||{}).ok;function sw(sel,h){var el=document.querySelector(sel);if(!el)return;var t=document.createElement('div');t.innerHTML=h;var n=t.firstElementChild;if(n&&el.innerHTML!==n.innerHTML)el.innerHTML=n.innerHTML}
  sw('#tcard',VB.tc(D));sw('#topd',VB.td(rows,D));sw('#today',VB.today(D));var g=document.getElementById('gline');if(g){var h=VB.gl(D);if(g.innerHTML!==h)g.innerHTML=h}};
 /* V3 — Holo Globe (ref image 1): hologram earth on a pedestal, agent orbs list, frosted panels around */
