@@ -12,8 +12,8 @@ window.DESKS_META=[
  {k:'f',name:'Finances',sub:'Read-only',acc:'#e9cf8f'},
  {k:'me',name:'Personal',sub:'ARES plan',acc:'#e3d3bd'}];
 window.fmt={usd:function(v,d){var s=Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});return(v<0?'−':'')+'$'+s},
- usdS:function(v,d){return(v<0?'−':'+')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})},
- cls:function(v){return v>.004?'up':v<-.004?'dn':'flat'}};
+ usdS:function(v,d){if(Math.abs(v)<.005)v=0;return(v===0?'':v<0?'−':'+')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})},
+ cls:function(v){return v>=.005?'up':v<=-.005?'dn':'flat'}};
 
 /* window.JVS for the home: same shape the V2 dashboard publishes ({M:{k:{eq,today,trades,open,status}},teq,tpl,ttr,n,ok}) plus the month-to-date goal */
 window.buildJVS=function(){var L=window.LIVE,h=L.home(),M={};
