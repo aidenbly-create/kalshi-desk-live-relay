@@ -215,4 +215,5 @@ process.on('unhandledRejection', (e) => log('unhandled ' + e));
 process.on('SIGTERM', () => { log('SIGTERM'); server.close(); setTimeout(() => process.exit(0), 500); });
 require('./options').attach(server); // 0DTE options paper desk page, see options.js
 require('./feeds').attach(server); // r3 / ss / trades / team / master / tournament snapshot feeds, see feeds.js
+require('./ask').attach(server); // talk-to-JARVIS question/answer relay, see ask.js
 server.listen(PORT, '0.0.0.0', () => log('relay listening on ' + PORT));
