@@ -11,12 +11,14 @@ function detail(kind){var t=kind==='strategy'?'rule':'risk',s=sat(t),lab=s?(s.qu
  UI.open(title,'Paper · live',body,{name:kind})}
 function focusTab(t){var tabs=D.querySelectorAll('#tabs a[data-tab]');[].forEach.call(tabs,function(a){a.classList.toggle('on',a.getAttribute('data-tab')===t)});
  if(t==='overview'){[].forEach.call(D.querySelectorAll('.ous-hl'),function(x){x.classList.remove('ous-hl')});UI.close();return}
+ if(t==='history'){try{OLHIST.open((L.view('x')||{}).hist)}catch(e){OLHIST.open(null)}return}
  if(t==='trades'){if(!flash(card('feed')))UI.sheet('datahub');return}
  if(t==='positions'){if(!flash(card('pos')))UI.sheet('datahub');return}
  detail(t)}
 D.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest||t.closest('.ous,#jvtp,#jvtalk'))return;var a;
  if(a=t.closest('#tabs a[data-tab]')){e.preventDefault();focusTab(a.getAttribute('data-tab'));return}
  if(a=t.closest('.sat[data-t]')){var k=a.getAttribute('data-t');if(k==='pos')focusTab('positions');else if(k==='tr')focusTab('trades');else if(k==='rule')focusTab('strategy');else focusTab('risk');return}
+ if(a=t.closest('[data-hist]')){focusTab('history');return}
  if(a=t.closest('[data-go]')){location.href=a.getAttribute('data-go');return}
  if(a=t.closest('[data-sheet]')){UI.sheet(a.getAttribute('data-sheet'));return}
  if(a=t.closest('aside .nv')){if(a.tagName==='A'){if(a.classList.contains('on')){e.preventDefault();focusTab('overview');return}return}

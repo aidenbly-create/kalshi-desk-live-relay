@@ -13,7 +13,7 @@ const PLN={jupiter:'Jupiter',mars:'Mars',venus:'Venus',mercury:'Mercury',moon:'M
 const SHORT={p:'Perps',w:'Powell',d:'Desk300',b:'Edge Book',s:'Strategy',x:'Bot Team',m:'Master',t:'Tournament',me:'Personal',f:'Finances'};
 /* static chrome */
 function tabs(){$('tabs').innerHTML=MOB?['<a href="./">Home</a>'].concat(L.ORDER.concat(['me']).map(k=>`<a href="desk?desk=${k}" class="${k===K?'on':''}">${SHORT[k]}</a>`)).join('')
- :['Overview','Trades','Positions','Strategy','Risk'].map((t,i)=>`<a class="${i?'':'on'}" role="button" tabindex="0" data-tab="${t.toLowerCase()}">${t}</a>`).join('');if(MOB){const on=$('tabs').querySelector('.on');if(on)$('tabs').scrollLeft=Math.max(0,on.offsetLeft-120)}}tabs();
+ :['Overview','Trades','Positions','Strategy','Risk'].concat(K==='x'?['History']:[]).map((t,i)=>`<a class="${i?'':'on'}" role="button" tabindex="0" data-tab="${t.toLowerCase()}">${t}</a>`).join('');if(MOB){const on=$('tabs').querySelector('.on');if(on)$('tabs').scrollLeft=Math.max(0,on.offsetLeft-120)}}tabs();
 $('wv').innerHTML=Array.from({length:14},(_,i)=>`<i style="animation-delay:${(i*.09)%1.3}s"></i>`).join('');
 const navTop=document.querySelectorAll('aside > .nv');if(navTop[0]){navTop[0].onclick=()=>location.href='./';navTop[0].style.cursor='pointer'}
 if(navTop[2]){navTop[2].setAttribute('data-talk','');navTop[2].style.cursor='pointer'}
@@ -78,7 +78,8 @@ function render(){const v=L.view(K),H=L.home(),M=L.M;lastV=v;
  if(!v.module)B.push(`<section class="gl cd"><div class="h"><h3>Desk performance</h3><span>today</span></div>${H.rows.map(r=>`<div class="kv" role="button" tabindex="0" data-go="desk?desk=${r.k}" style="cursor:pointer"><span><i class="pl" style="background:${r.k===K?(r.k==='w'?'#e8c9a0':'#ffdda0'):'#5a5650'}"></i>${esc(r.name)}</span><b class="${cls(r.pl)}">${s$(r.pl)}</b></div>`).join('')}</section>`);
  if(v.daily&&v.daily.length){const mx=Math.max(...v.daily.map(d=>Math.abs(d[1])))||1;B.push(`<section class="gl cd"><div class="h"><h3>Daily P&amp;L</h3><span>closed</span></div><div class="bars">${v.daily.map(d=>`<div><span class="mono ${cls(d[1])}">${s$(d[1],0)}</span><i style="height:${Math.max(6,Math.abs(d[1])/mx*110)}px;background:${d[1]>=0?'rgba(143,224,172,.75)':'rgba(255,154,138,.75)'}"></i>${esc(d[0])}</div>`).join('')}</div></section>`)}
  while(cards.length&&B.length<(v.module?4:3)){const c=cards.shift();B.push(`<section class="gl cd"><div class="h"><h3>${esc(c.h)}</h3><span>${esc(c.sub)}</span></div>${kv(c.rows.slice(0,7))}</section>`)}
- if(!v.module)B.push(`<section class="gl cd" role="button" tabindex="0" data-sheet="goals" style="cursor:pointer"><div class="h"><h3>$50K / month</h3></div><div class="goal">${ring(96,H.mtd/50000)}<b class="${cls(H.mtd)}">${s$(H.mtd)}</b><span>month to date · ${H.mtdParts.length} desks</span></div></section>`);
+ if(K==='x'&&v.hist&&v.hist.summary)B.push(window.OLHIST?OLHIST.card(v.hist):'');
+ else if(!v.module)B.push(`<section class="gl cd" role="button" tabindex="0" data-sheet="goals" style="cursor:pointer"><div class="h"><h3>$50K / month</h3></div><div class="goal">${ring(96,H.mtd/50000)}<b class="${cls(H.mtd)}">${s$(H.mtd)}</b><span>month to date · ${H.mtdParts.length} desks</span></div></section>`);
  const bh=B.join('');if(bh!==last){last=bh;$('bottom').innerHTML=bh;$('bottom').style.gridTemplateColumns=B.length===4?'1.35fr 1.15fr .9fr .85fr':B.length===3?'1.4fr 1fr .9fr':'1fr 1fr';if(chartOn)drawChart()}
  /* right column */
  const pos=v.positions||[];$('pc').textContent=v.module?(K==='me'?pos.length+' today':''):K==='t'?'top '+pos.length:K==='m'?pos.length+' sleeves':pos.length+' open';

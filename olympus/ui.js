@@ -37,6 +37,15 @@ var css='.sat,.jpill{pointer-events:auto!important}html{-webkit-tap-highlight-co
 '.ous-big{padding:4px 12px 2px;font:700 30px Manrope,sans-serif;letter-spacing:-.01em}.ous-big small{font:500 12px Manrope;color:#a8977a;margin-left:8px}'+
 '.ous-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:#8d8068;vertical-align:1px}.ous-dot.ok{background:#9fe0b0}.ous-dot.wait{background:#e0b86a}.ous-dot.off{background:#6d675e}'+
 '@media(max-width:700px){.ous{align-items:flex-end}.ous-p{width:100vw;max-height:84vh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom);transform:translateY(24px)}.ous-bg{background:rgba(0,0,0,.6)}}'+
+'.ous-p.wide{width:min(900px,96vw);max-height:min(88vh,860px)}'+
+'.cd[data-hist] .hx-goal{flex-wrap:nowrap;gap:6px}.hx-top{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 10px}.hx-badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,230,190,.22);background:rgba(255,240,215,.05);font:700 11.5px Manrope,sans-serif;letter-spacing:.03em;color:#e9dcc3}.hx-badge.w{color:#9fe0b0;border-color:rgba(159,224,176,.4)}.hx-badge.l{color:#f08a7a;border-color:rgba(240,138,122,.4)}'+
+'.hx-sec{padding:8px 12px 4px}.hx-sec>h4{margin:0 0 7px;font:700 9.5px Manrope,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#bda67c}'+
+'.hx-goal{display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums}.hx-goal b{font:700 22px Manrope,sans-serif}.hx-goal span{color:#a8977a;font-size:12px}'+
+'.hx-days{display:flex;align-items:flex-end;gap:6px;height:112px;padding:6px 2px 0}.hx-d{flex:1;min-width:26px;max-width:84px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:10px;color:#a8977a}.hx-d i{display:block;width:100%;border-radius:5px 5px 2px 2px;min-height:6px}.hx-d.w i{background:linear-gradient(180deg,#9fe0b0,#4f9a69)}.hx-d.l i{background:linear-gradient(180deg,#f08a7a,#9a463b)}.hx-d.f i{background:#6d675e}.hx-d b{font:600 10.5px Manrope,sans-serif;color:#e9dcc3;font-variant-numeric:tabular-nums}'+
+'.hx-curve svg{display:block;width:100%;height:150px}.hx-curve text{fill:#a8977a;font:10px Manrope,sans-serif}'+
+'.hx-t{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 4px}.hx-t+.hx-t{border-top:1px solid rgba(255,236,210,.07)}.hx-t b{display:block;font-weight:600}.hx-t small{display:block;margin-top:2px;color:#b9ac96;font-size:11.5px;line-height:1.45}'+
+'.hx-pill{flex:none;padding:5px 10px;border-radius:12px;font:700 12px Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid rgba(255,230,190,.2);color:#cbbfa8}.hx-pill.w{color:#9fe0b0;background:rgba(159,224,176,.1);border-color:rgba(159,224,176,.4)}.hx-pill.l{color:#f08a7a;background:rgba(240,138,122,.1);border-color:rgba(240,138,122,.4)}.hx-pill small{display:block;margin:0;font:600 10px Manrope;color:inherit;opacity:.8;text-align:right}'+
+'.hx-mini{display:flex;gap:4px;margin-top:8px;height:22px;align-items:flex-end}.hx-mini i{flex:1;max-width:30px;border-radius:3px}.hx-mini i.w{background:#6fbf88}.hx-mini i.l{background:#d9786a}.hx-mini i.f{background:#6d675e}'+
 '.jv-press{filter:brightness(1.4);transform:scale(.97);transition:none}'+
 '.ous-hl{box-shadow:0 0 0 1px rgba(255,221,160,.8),0 0 26px rgba(255,200,120,.35)!important;transition:box-shadow .2s}';
 var st=D.createElement('style');st.textContent=css;(D.head||D.documentElement).appendChild(st);
@@ -51,7 +60,7 @@ function ensure(){if(root)return;root=D.createElement('div');root.className='ous
   if(t.hasAttribute('data-go')){location.href=t.getAttribute('data-go');return}
   if(t.hasAttribute('data-sheet')){U.sheet(t.getAttribute('data-sheet'));return}
   if(t.hasAttribute('data-ask')){var q=t.getAttribute('data-ask');U.close();if(window.JV_TALK&&JV_TALK.ask)JV_TALK.ask(q);else if(window.JV_TALK&&JV_TALK.type)JV_TALK.type()}})}
-U.open=function(title,sub,html,o){ensure();o=o||{};lastFocus=D.activeElement;cur=o.name||null;onClose=o.onClose||null;var p=root.querySelector('.ous-p');p.querySelector('b').textContent=title;p.querySelector('small').textContent=sub||'';p.querySelector('.ous-c').innerHTML=html;root.classList.add('on');root.querySelector('.ous-c').scrollTop=0;
+U.open=function(title,sub,html,o){ensure();o=o||{};root.querySelector('.ous-p').classList.toggle('wide',!!o.wide);lastFocus=D.activeElement;cur=o.name||null;onClose=o.onClose||null;var p=root.querySelector('.ous-p');p.querySelector('b').textContent=title;p.querySelector('small').textContent=sub||'';p.querySelector('.ous-c').innerHTML=html;root.classList.add('on');root.querySelector('.ous-c').scrollTop=0;
  try{p.querySelector('.ous-x').focus({preventScroll:true})}catch(e){}if(o.focus){var f=p.querySelector(o.focus);if(f&&f.scrollIntoView)f.scrollIntoView({block:'center'}),f.classList.add('ous-hl')}};
 U.close=function(){if(!root||!root.classList.contains('on'))return;root.classList.remove('on');cur=null;var f=onClose;onClose=null;if(f)try{f()}catch(e){}try{lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}catch(e){}};
 U.isOpen=function(){return !!(root&&root.classList.contains('on'))};U.current=function(){return cur};
@@ -91,6 +100,35 @@ U.sheet=function(name,arg){var f=SHEETS[name];if(!f)return false;var s=f(arg);U.
 U.names=Object.keys(SHEETS);
 /* keyboard: Enter / Space on a role=button row */
 D.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.classList.contains('ous-r')){e.preventDefault();e.target.click()}});
+
+/* ---------- Bot Team history (state.history from the team doc): goal bar, W-L badge, daily strip, equity curve, trade list ---------- */
+(function(){
+function d$(v){return s$(v,2)}
+function dayLbl(d){return String(d.label||d.date||'').replace(/^\w+\s/,'')}
+function summary(h){var S=h.summary||{},w=S.winning_days||0,l=S.losing_days||0,f=S.flat_days||0;return {w:w,l:l,f:f}}
+function goal(h){var g=h.goal||{},t=g.target_usd||10000,e=g.equity!=null?g.equity:(h.summary||{}).equity,p=Math.max(0,Math.min(100,e/t*100));return {t:t,e:e,p:p,togo:g.to_go_usd}}
+function strip(h,mini){var ds=(h.days||[]).slice(-14),mx=Math.max.apply(null,ds.map(function(d){return Math.abs(d.pnl||0)}).concat([1]));
+ if(mini)return '<div class="hx-mini">'+ds.map(function(d){var c=d.result==='win'?'w':d.result==='loss'?'l':'f';return '<i class="'+c+'" style="height:'+Math.max(18,Math.abs(d.pnl||0)/mx*100)+'%" title="'+esc(d.text||'')+'"></i>'}).join('')+'</div>';
+ return '<div class="hx-days">'+ds.map(function(d){var c=d.result==='win'?'w':d.result==='loss'?'l':'f';return '<div class="hx-d '+c+'"><b>'+d$(d.pnl||0).replace(/\.00$/,'')+'</b><i style="height:'+Math.max(8,Math.abs(d.pnl||0)/mx*72)+'px"></i>'+esc(dayLbl(d))+'</div>'}).join('')+'</div>'}
+function curve(h){var pts=((h.equity_curve||{}).points||[]).filter(function(p){return p&&p[1]!=null});if(pts.length<2)return '<div class="ous-n">The equity curve appears once there are two points.</div>';
+ var W=600,H=150,pl=44,pr=8,pt=8,pb=18,st=Math.ceil(pts.length/160),a=pts.filter(function(_,i){return i%st===0||i===pts.length-1}),t0=Date.parse(a[0][0]),t1=Date.parse(a[a.length-1][0])||t0+1,ys=a.map(function(p){return p[1]}),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);var pd=(y1-y0)*.12||1;y0-=pd;y1+=pd;
+ function X(t){return pl+(t-t0)/((t1-t0)||1)*(W-pl-pr)}function Y(v){return pt+(1-(v-y0)/(y1-y0))*(H-pt-pb)}
+ var d='',i;for(i=0;i<a.length;i++)d+=(i?'L':'M')+X(Date.parse(a[i][0])).toFixed(1)+','+Y(a[i][1]).toFixed(1);var area=d+'L'+X(t1).toFixed(1)+','+(H-pb)+'L'+X(t0).toFixed(1)+','+(H-pb)+'Z';
+ var grid='';for(i=0;i<=3;i++){var v=y0+(y1-y0)*i/3,y=Y(v);grid+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,236,210,.06)"/><text x="'+(pl-6)+'" y="'+(y+3)+'" text-anchor="end">'+m$(v,0)+'</text>'}
+ var fm=function(t){return new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/New_York'})};
+ return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><defs><linearGradient id="hxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdda0" stop-opacity=".28"/><stop offset="1" stop-color="#ffdda0" stop-opacity="0"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#hxg)"/><path d="'+d+'" fill="none" stroke="#ffdda0" stroke-width="1.6" stroke-linejoin="round"/><text x="'+pl+'" y="'+(H-3)+'">'+fm(t0)+'</text><text x="'+(W-pr)+'" y="'+(H-3)+'" text-anchor="end">'+fm(t1)+'</text></svg>'}
+function trades(h){var rt=(h.roundtrips||[]).slice().reverse();if(!rt.length)return '<div class="ous-n">No closed trades yet.</div>';
+ return rt.map(function(r){var open=r.pnl==null,c=open?'':r.pnl>0?'w':r.pnl<0?'l':'';return '<div class="hx-t"><div style="min-width:0"><b>'+esc(r.label||r.symbol||'Trade')+'</b><small>'+esc(r.text||'')+'</small></div><div class="hx-pill '+c+'">'+(open?'open':d$(r.pnl))+(r.pnl_pct!=null?'<small>'+(r.pnl_pct>0?'+':r.pnl_pct<0?'−':'')+Math.abs(r.pnl_pct).toFixed(0)+'%</small>':'')+'</div></div>'}).join('')}
+window.OLHIST={
+ card:function(h){var g=goal(h),s=summary(h);return '<section class="gl cd" role="button" tabindex="0" data-hist="1" style="cursor:pointer"><div class="h"><h3>History</h3><span>'+s.w+'W–'+s.l+'L days</span></div><div class="hx-goal" style="padding:4px 2px 0"><b style="font-size:17px">'+m$(g.e,0)+'</b><span style="white-space:nowrap">/ '+m$(g.t,0)+'</span></div><div class="ous-bar"><i style="width:'+Math.max(g.p,1)+'%"></i></div>'+strip(h,true)+'</section>'},
+ open:function(h){if(!h||!h.summary){U.open('Bot Team history','Waiting for the team feed','<div class="ous-n">The history has not loaded yet. Try again in a few seconds.</div>');return}
+  var g=goal(h),s=summary(h),S=h.summary||{},wr=S.day_win_rate_pct;
+  var top='<div class="hx-top"><span class="hx-badge '+(s.w>=s.l&&s.w?'w':s.l>s.w?'l':'')+'">'+s.w+'W – '+s.l+'L days'+(s.f?' · '+s.f+' flat':'')+'</span>'+(wr!=null?'<span class="hx-badge">'+Math.round(wr)+'% winning days</span>':'')+'<span class="hx-badge '+(S.total_pnl>0?'w':S.total_pnl<0?'l':'')+'">'+d$(S.total_pnl||0)+' all time</span></div>';
+  var html=top+'<div class="hx-sec"><h4>Goal</h4><div class="hx-goal"><b>'+m$(g.e)+'</b><span>of '+m$(g.t,0)+' goal · '+g.p.toFixed(1)+'%</span></div><div class="ous-bar" style="height:9px"><i style="width:'+Math.max(g.p,1)+'%"></i></div><div class="ous-n" style="padding:6px 0 0">'+(g.togo!=null?m$(g.togo)+' to go':'')+(h.goal&&h.goal.multiple_needed?' · needs '+h.goal.multiple_needed+'x':'')+'</div></div>'+
+   '<div class="hx-sec"><h4>Daily P&amp;L</h4>'+strip(h,false)+'</div><div class="hx-sec hx-curve"><h4>Equity curve</h4>'+curve(h)+'</div><div class="hx-sec"><h4>Trades</h4>'+trades(h)+'</div>'+
+   '<div class="hx-sec"><button class="ous-b" type="button" data-ask="How has the Bot Team done overall" style="margin:2px 0 0">Ask JARVIS</button></div>';
+  U.open('Bot Team history','Paper · closed trades and days',html,{name:'history',wide:true})}};
+})();
 function ready(f){if(D.readyState!=='loading')f();else D.addEventListener('DOMContentLoaded',f)}
 ready(applyPrefs);
 })();
