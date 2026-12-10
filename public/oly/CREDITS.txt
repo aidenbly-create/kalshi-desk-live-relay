@@ -1,0 +1,8 @@
+OLYMPUS OS pages (public/oly) — art sources and licences
+- t/earth_night_4k|2k.webp: Solar System Scope (solarsystemscope.com), from NASA Black Marble / Earth at Night — CC BY 4.0 (+ NASA public domain)
+- t/earth_day_4k|2k.webp, t/earth_brc_2k.webp: Solar System Scope, based on NASA Blue Marble — CC BY 4.0
+- t/sky_4k|2k.webp: Solar System Scope 8k Milky Way (from the ESO/S. Brunier panorama), desaturated and dimmed — CC BY 4.0, credit "ESO/S. Brunier"
+- t/jupiter|saturn|mars|venus|mercury|moon|sun_1k.webp, t/saturn_ring.png: Solar System Scope (NASA mission imagery) — CC BY 4.0
+- JARVIS particle head (olympus/bust.js): points sampled from the Lee Perry-Smith head scan by Infinite-Realities (via three.js examples) — CC BY 3.0
+- lib/three.min.js + lib/pp/*: three.js r147 — MIT
+Credit line shown on every page: "Earth & planet textures: Solar System Scope (CC BY 4.0), NASA · Milky Way: ESO/S. Brunier (CC BY 4.0) · Head scan: Infinite-Realities (CC BY 3.0)"
