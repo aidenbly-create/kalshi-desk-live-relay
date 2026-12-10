@@ -299,7 +299,7 @@ function home(){const rows=[];let teq=0,tpl=0,ttr=0,n=0,ok=0;
  return{rows,teq,tpl,ttr,n,ok,mtd:parts.reduce((a,p)=>a+p[1],0),mtdParts:parts,tour:t?{day:t.day||1,days:t.days||30,n:t.n||1000,best:t.best,above:t.above,busts:t.busts}:null}}
 /* ---------- per-desk view model for the OLYMPUS desk interior ---------- */
 const m$=(v,d)=>v==null||isNaN(v)?'—':'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});
-const s$=(v,d)=>v==null||isNaN(v)?'—':(v>=0?'+':'−')+m$(v,d);
+const s$=(v,d)=>v==null||isNaN(v)?'—':Math.abs(v)<.005?m$(0,d):(v>=0?'+':'−')+m$(v,d);
 const c$=v=>v==null||isNaN(v)?'—':(v<0?'−':'')+m$(v);const pc=(v,d)=>v==null||isNaN(v)?'—':(+v).toFixed(d==null?1:d)+'%';
 const hm=ts=>ts?fHM.format(new Date(ts*1000)):'';
 const day=ts=>ts?new Intl.DateTimeFormat('en-US',{timeZone:TZ,weekday:'short'}).format(new Date(ts*1000)):'';
@@ -370,7 +370,7 @@ function view(k){k=deskKey(k)||'p';const R=REG[k],s=S[k],m=M[k];
    v.positions=(s.leaders||[]).slice(0,5).map((l,i)=>({t1:'#'+(i+1)+' '+String(l.name||l.id).slice(0,44),t2:(l.family||'')+(l.trades!=null?' · '+l.trades+' trades':''),r:m$(l.balance),u:null}));
    v.cards.push({h:'Leaders',sub:'top balance',rows:(s.leaders||[]).slice(0,6).map(l=>[String(l.name||l.id).slice(0,30),m$(l.balance)])});}
  /* JARVIS desk brief: every number comes from the feed */
- const b=[];if(eq!=null&&k!=='t'){b.push(R.name+(today!=null?' is '+(today>=0?'up ':'down ')+m$(today)+' today':' is at '+m$(eq))+(dayStart?' ('+(today>=0?'+':'')+(today/dayStart*100).toFixed(2)+'%)':'')+', sir.')}
+ const b=[];if(eq!=null&&k!=='t'){const fl=today!=null&&Math.abs(today)<.005;b.push(R.name+(today!=null?(fl?' is flat today':' is '+(today>=0?'up ':'down ')+m$(today)+' today'):' is at '+m$(eq))+(dayStart&&today!=null&&!fl?' ('+(today>=0?'+':'')+(today/dayStart*100).toFixed(2)+'%)':'')+', sir.')}
  if(k==='t'&&s.best!=null)b.push('Day '+(s.day||1)+' of '+(s.days||30)+': the best of '+(s.n||1000).toLocaleString('en-US')+' strategies is at '+m$(s.best)+', '+(s.above||0)+' are above their start and '+(s.busts||0)+' have busted, sir.');
  if(v.trade)b.push('It '+(v.trade.side==='SELL'?'shorted':'bought')+' '+v.trade.inst+' at '+Math.round(v.trade.entry).toLocaleString('en-US')+' risking '+m$(v.trade.risk)+' ('+v.trade.risk_pct+'%), and the '+v.trade.kind+' hit at '+v.trade.exit_time+'.');
  else if(F.length){const w=F.filter(f=>f.pnl>0).length;b.push(F.length+' closed trade'+(F.length>1?'s':'')+' on record, '+w+' winner'+(w===1?'':'s')+'; the latest '+(F[0].pnl>=0?'made ':'lost ')+m$(F[0].pnl)+'.')}
