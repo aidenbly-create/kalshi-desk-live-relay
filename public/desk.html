@@ -634,7 +634,7 @@ JV.voiceDoc=null;JV.voiceAge=1e9;
 JV.fetchVoice=function(){return fetch('voice/state',{cache:'no-store'}).then(function(r){JV.voiceAge=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(function(d){if(d&&d.base&&d.full)JV.voiceDoc=d;return d}).catch(function(){return null})};
 /* live callouts: the box narrator (voice feed "callout") interrupts with a short spoken line when something happens on a desk. Skipped while muted, hidden, mid-tour, or if older than 2 min. */
 JV.lastCallout=null;
-JV.pollCallout=function(){if(!JV.ctx||JV.mute||document.hidden)return;fetch('voice/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){var c=d&&d.callout;if(!c||!c.mp3||!c.id)return;
+JV.pollCallout=function(){if(!JV.ctx||JV.mute||document.hidden||JV.talking)return;fetch('voice/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){var c=d&&d.callout;if(!c||!c.mp3||!c.id)return;
  if(JV.lastCallout===null){JV.lastCallout=c.id;return}if(c.id===JV.lastCallout)return;JV.lastCallout=c.id;
  if(Date.now()/1000-(+c.ts||0)>120||root.classList.contains('tour'))return;var k='co_'+c.id;JV.loadB64(k,c.mp3);
  JV.play(k).then(function(dur){if(!dur)return;var el=$('jvcap');if(el&&!root.classList.contains('tour')){el.textContent=c.text;el.classList.add('on');setTimeout(function(){if(el.textContent===c.text)el.classList.remove('on')},dur*1000+1200)}})}).catch(function(){})};
@@ -1993,6 +1993,127 @@ function setActivity(a){act=a}
 layout();reset();cam.yaw=cam.D.yaw;cam.dist=cam.D.dist;requestAnimationFrame(frame);
 window.SCENE3D={setData,flyTo,reset,burst,setAccent,setActivity,layout:()=>{layout();if(!cam.focus)cam.D.dist=cam.fitDist}};
 window.dispatchEvent(new Event('scene3d-ready'));
+})();
+</script>
+<!-- Talk to JARVIS: mic button + answer panel (speech-to-text via the browser, answer written + voiced on the box from live desk data; see ask.js) -->
+<style>
+#jvtalk{position:fixed;z-index:2147483600;right:max(14px,env(safe-area-inset-right));bottom:max(66px,calc(env(safe-area-inset-bottom) + 66px));width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(8,8,9,.72);color:#e4e4e4;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:border-color .2s,box-shadow .2s,transform .15s}
+#jvtalk:hover{border-color:rgba(255,255,255,.34)}#jvtalk:active{transform:scale(.94)}
+#jvtalk svg{width:19px;height:19px}
+#jvtalk.on{border-color:rgba(255,255,255,.8);box-shadow:0 0 0 0 rgba(255,255,255,.35);animation:jvtp 1.3s infinite}
+@keyframes jvtp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}100%{box-shadow:0 0 0 16px rgba(255,255,255,0)}}
+@media (max-width:900px){#jvtalk{bottom:max(14px,env(safe-area-inset-bottom))}}
+#jvtp{position:fixed;z-index:2147483600;left:50%;bottom:max(122px,calc(env(safe-area-inset-bottom) + 122px));transform:translate(-50%,12px);width:min(540px,92vw);padding:14px 16px 12px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(8,8,9,.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#e4e4e4;font:500 14px/1.5 Manrope,Inter,ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;user-select:text;-webkit-user-select:text}
+#jvtp.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#jvtp .tq{font:700 8.5px Manrope,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#8c8c8c;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+#jvtp .tq button{background:none;border:0;color:#8c8c8c;font-size:16px;line-height:1;cursor:pointer;padding:0 2px}
+#jvtp .qq{color:#9a9a9a;font-style:italic;min-height:1.5em;word-break:break-word}
+#jvtp .aa{margin-top:8px;color:#f2f2f2;min-height:1.5em;word-break:break-word}
+#jvtp .aa.th{color:#8c8c8c}
+#jvtp .aa.th:after{content:'';display:inline-block;width:1.2em;text-align:left;animation:jvdots 1.2s steps(4,end) infinite}
+@keyframes jvdots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+#jvtp form{display:none;gap:8px;margin-top:10px}#jvtp.typed form{display:flex}
+#jvtp .tq .tl{font:700 8.5px Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#7a7a7a;margin-right:12px}#jvtp .tq .tl:hover{color:#bbb}
+#jvtp .hint{margin-top:6px;color:#9a9a9a;font-size:12px;line-height:1.45}
+#jvtp input{flex:1;min-width:0;height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#e4e4e4;padding:0 14px;font:500 16px Manrope,Inter,sans-serif;outline:none}
+#jvtp input:focus{border-color:rgba(255,255,255,.4)}
+#jvtp form button{height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#e4e4e4;font:700 11px Manrope,sans-serif;cursor:pointer}
+</style>
+<button id="jvtalk" type="button" aria-label="Ask JARVIS" title="Ask JARVIS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<div id="jvtp" role="dialog" aria-live="polite" aria-label="Ask JARVIS"><div class="tq"><span>Ask JARVIS</span><span style="display:flex;align-items:center"><button type="button" class="tl" id="jvtt">Type instead</button><button type="button" id="jvtx" aria-label="Close">&times;</button></span></div><div class="qq" id="jvtqq"></div><div class="aa" id="jvtaa"></div><div class="hint" id="jvth"></div>
+<form id="jvtf" autocomplete="off"><input id="jvti" maxlength="300" placeholder="Type a question, sir..." enterkeyhint="send"><button type="submit">Ask</button></form></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},btn=$('jvtalk'),pan=$('jvtp'),qq=$('jvtqq'),aa=$('jvtaa'),hint=$('jvth'),inp=$('jvti'),JV=window.JV||{};
+var UA=navigator.userAgent||'',IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var INAPP=/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|Twitter|LinkedInApp|Pinterest|GSA\/|DuckDuckGo|; wv\)|\bwv\b|Messenger|KAKAOTALK|NAVER|Whale/i.test(UA)||(IOS&&!/Safari\//.test(UA));
+var isChrome=/Chrome\/|CriOS/.test(UA)&&!/Edg|OPR|SamsungBrowser|Firefox|FxiOS/.test(UA),isSafari=/Safari\//.test(UA)&&!/Chrome|CriOS|FxiOS|Android|Edg|OPR/.test(UA);
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,CAN_REC=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+var wsFail=+(localStorage.getItem('jv_ws_fail')||0);
+var WS_OK=!!SR&&(isChrome||isSafari)&&!INAPP&&wsFail<2;
+var mode=null,rec=null,mr=null,stream=null,acx=null,lvT=0,cur=null,hideT=0,lastAsk=0,src=null,playTok=0,downAt=0,busy=false,chain=Promise.resolve();
+['pointerdown','touchstart','mousedown','click','wheel'].forEach(function(ev){[btn,pan].forEach(function(el){el.addEventListener(ev,function(e){e.stopPropagation()},{passive:true})})});
+function listening(){return mode!==null}
+function show(q,a,th){pan.classList.add('on');if(q!=null)qq.textContent=q?('\u201c'+q+'\u201d'):'';if(a!=null){aa.textContent=a;aa.className='aa'+(th?' th':'')}clearTimeout(hideT)}
+function setHint(t){hint.textContent=t||''}
+function hideLater(ms){clearTimeout(hideT);hideT=setTimeout(function(){pan.classList.remove('on','typed')},ms)}
+function typed(on){pan.classList.toggle('typed',on!==false);if(on!==false)setTimeout(function(){try{inp.focus()}catch(e){}},50)}
+function duck(on){try{if(JV.gain)JV.gain.gain.value=on?0.12:(JV.mute?0:1)}catch(e){}JV.talking=!!on}
+function stopAns(){playTok++;if(src){try{src.stop()}catch(e){}src=null}duck(false)}
+function decode(b64){return new Promise(function(res,rej){var s=atob(b64),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);try{var p=JV.ctx.decodeAudioData(u.buffer,res,rej);if(p&&p.then)p.then(res,rej)}catch(e){rej(e)}})}
+function playClip(b64){var tok=playTok;if(!b64||!JV.ctx||JV.mute)return Promise.resolve(0);return decode(b64).then(function(b){if(tok!==playTok)return 0;
+ return new Promise(function(done){var s=JV.ctx.createBufferSource();s.buffer=b;s.connect(JV.ctx.destination);src=s;s.onended=function(){if(src===s)src=null;done(b.duration)};s.start()})}).catch(function(){return 0})}
+function setOn(v){btn.classList.toggle('on',v)}
+function fail(msg,hintText,showType){busy=false;duck(false);show(null,msg);setHint(hintText||'');if(showType)typed(true);hideLater(hintText||showType?14000:6000)}
+/* ---- the answer pipeline (shared by typed, Web Speech and recorded questions) ---- */
+function begin(){stopAns();if(JV.stopVoice)JV.stopVoice();duck(true);busy=true;setHint('')}
+function sendJSON(q){q=(q||'').replace(/\s+/g,' ').trim();if(!q)return;if(Date.now()-lastAsk<5000){show(q,'Give me a moment between questions, sir.');hideLater(3500);return}
+ lastAsk=Date.now();begin();var tok=playTok;show(q,'Thinking',true);inp.value='';
+ fetch('ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q.slice(0,300)})}).then(parseResp).then(function(x){started(x,tok)}).catch(function(){fail('I can\u2019t reach the desks right now, sir.')})}
+function sendAudio(blob){if(Date.now()-lastAsk<5000){fail('Give me a moment between questions, sir.');return}
+ if(blob.size>1000000){fail('That recording was too long, sir. Do keep it short.');return}
+ lastAsk=Date.now();begin();var tok=playTok;show('','Thinking',true);var mt=(blob.type||'audio/webm').split(';')[0];
+ fetch('ask-audio',{method:'POST',headers:{'Content-Type':mt},body:blob}).then(parseResp).then(function(x){started(x,tok)}).catch(function(){fail('I can\u2019t reach the desks right now, sir.')})}
+function parseResp(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}
+function started(x,tok){if(!x.ok){fail(x.j&&x.j.error?('Not just now, sir: '+x.j.error+'.'):'Something went wrong, sir.');return}cur={id:x.j.id,ver:0,t0:Date.now(),filler:false,tok:tok,q:''};poll()}
+function poll(){var c=cur;if(!c||c.tok!==playTok)return;if(Date.now()-c.t0>75000){fail('That took too long, sir. Do try again.');return}
+ fetch('ask/'+c.id+'?v='+c.ver,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!c||c.tok!==playTok)return;
+  if(j&&!j.same){c.ver=j.ver;if(j.q&&j.q!==c.q){c.q=j.q;show(j.q,null)}
+   if(j.stage==='thinking'&&j.mp3&&!c.filler){c.filler=true;chain=chain.then(function(){return playClip(j.mp3)})}
+   else if(j.stage==='done'){busy=false;show(c.q||j.q||null,j.text||'');var tk=c.tok;chain=chain.then(function(){return playClip(j.mp3)}).then(function(){if(tk===playTok){duck(false);hideLater(7000)}});if(!j.mp3||JV.mute||!JV.ctx){duck(false);hideLater(9000)}return}
+   else if(j.stage==='error'){fail(j.err||'I seem to have lost my train of thought, sir.');return}}
+  setTimeout(poll,600)}).catch(function(){setTimeout(poll,1200)})}
+/* ---- path 1: Web Speech API (Chrome, Safari) ---- */
+function startWS(){var got='',final=false,errd=false;
+ try{rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){return startRec()}
+ mode='ws';setOn(true);show('','Listening\u2026');setHint(CAN_REC?'':'');
+ rec.onresult=function(e){var t='';for(var i=e.resultIndex;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)final=true}got=t;show(t,null);if(final){mode=null;setOn(false);try{rec.stop()}catch(x){}sendJSON(t)}};
+ rec.onerror=function(e){errd=true;mode=null;setOn(false);var er=e&&e.error;
+  if(er==='no-speech'||er==='aborted'){if(er==='no-speech')fail('I didn\u2019t hear anything, sir.');return}
+  wsFail++;try{localStorage.setItem('jv_ws_fail',String(wsFail))}catch(x){}
+  if(CAN_REC&&!INAPP){show('','Switching to recording\u2026');startRec()}else if(er==='not-allowed'||er==='service-not-allowed')micBlocked();else fail('I couldn\u2019t catch that, sir.','',true)};
+ rec.onend=function(){if(mode==='ws'){mode=null;setOn(false)}if(!final&&!errd){if(got.trim())sendJSON(got);else{wsFail++;try{localStorage.setItem('jv_ws_fail',String(wsFail))}catch(x){}if(CAN_REC&&!INAPP)startRec();else fail('I didn\u2019t hear anything, sir.')}}};
+ try{rec.start()}catch(e){mode=null;setOn(false);if(CAN_REC)startRec();else fail('Type your question instead, sir.','',true)}}
+/* ---- path 2: record with MediaRecorder, upload, transcribe on the box (works in every browser with a microphone API) ---- */
+function pickMime(){var c=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];for(var i=0;i<c.length;i++){try{if(MediaRecorder.isTypeSupported(c[i]))return c[i]}catch(e){}}return''}
+function micBlocked(){fail('I can\u2019t reach the microphone, sir.',INAPP?'This in-app browser blocks the microphone. Open this page in Safari or Chrome. You can also type your question.':'Microphone access is blocked for this page. Allow it in your browser\u2019s site settings, or open this page in Safari or Chrome. You can also type your question.',true)}
+function stopRec(send){clearInterval(lvT);lvT=0;var m=mr;mode=null;setOn(false);if(m&&m.state!=='inactive'){m._send=send!==false;try{m.stop()}catch(e){}}}
+function startRec(){if(!CAN_REC){fail('This browser can\u2019t record audio, sir.',INAPP?'This in-app browser blocks the microphone. Open this page in Safari or Chrome.':'Open this page in Safari or Chrome to talk to me, or type your question.',true);return}
+ mode='rec';setOn(true);show('','Listening\u2026');setHint('Tap the microphone again when you\u2019re done.');
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(s){
+  if(mode!=='rec'){s.getTracks().forEach(function(t){t.stop()});return}
+  stream=s;var mime=pickMime(),chunks=[];try{mr=new MediaRecorder(s,mime?{mimeType:mime}:undefined)}catch(e){s.getTracks().forEach(function(t){t.stop()});mode=null;setOn(false);return fail('This browser can\u2019t record audio, sir.','',true)}
+  mr._send=true;mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+  var spoke=false,t0=Date.now(),lastLoud=0,floor=0.01,n=0,an=null,peak=0;
+  try{var AC=window.AudioContext||window.webkitAudioContext;acx=new AC();var so=acx.createMediaStreamSource(s);an=acx.createAnalyser();an.fftSize=1024;so.connect(an);if(acx.state==='suspended')acx.resume()}catch(e){an=null}
+  var buf=an?new Uint8Array(an.fftSize):null;
+  lvT=setInterval(function(){var now=Date.now(),el=now-t0;
+   if(an){an.getByteTimeDomainData(buf);var sum=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;sum+=v*v}var rms=Math.sqrt(sum/buf.length);
+    if(rms>peak)peak=rms;if(el<500){floor=Math.min(0.04,Math.max(floor,rms))}else{var thr=Math.max(0.03,floor*2.5);if(rms>thr){spoke=true;lastLoud=now}}
+    if(spoke&&now-lastLoud>1500)return stopRec(true);if(!spoke&&el>7000)return stopRec(false)}
+   if(el>15000)stopRec(true)},80);
+  mr.onstop=function(){clearInterval(lvT);s.getTracks().forEach(function(t){t.stop()});try{acx&&acx.close()}catch(e){}acx=null;stream=null;var send=mr._send,blob=new Blob(chunks,{type:(mr.mimeType||mime||'audio/webm')});
+   if(!send||blob.size<1500||(an&&!spoke&&peak>0&&peak<0.015)){fail('I didn\u2019t hear anything, sir.');return}
+   setHint('');sendAudio(blob)};
+  try{mr.start()}catch(e){mode=null;setOn(false);fail('This browser can\u2019t record audio, sir.','',true)}
+ }).catch(function(e){mode=null;setOn(false);micBlocked()})}
+/* ---- button: tap to start, tap again (or release after a hold, or 1.5 s of silence) to send ---- */
+function press(){if(JV.audioInit)JV.audioInit();
+ if(listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(e){}}return}
+ if(busy){stopAns();busy=false;cur=null}
+ if(INAPP&&!CAN_REC){fail('I can\u2019t reach the microphone, sir.','This in-app browser blocks the microphone. Open this page in Safari or Chrome. You can also type your question.',true);return}
+ stopAns();if(JV.stopVoice)JV.stopVoice();setHint('');pan.classList.remove('typed');
+ if(WS_OK)startWS();else startRec()}
+var pressed=false;
+btn.addEventListener('pointerdown',function(e){if(e.button>0)return;e.preventDefault();pressed=true;downAt=Date.now();press()});
+btn.addEventListener('pointerup',function(){try{if(JV.ctx&&JV.ctx.state==='suspended')JV.ctx.resume()}catch(e){}if(!pressed)return;pressed=false;if(Date.now()-downAt>700&&listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(e){}}}});
+btn.addEventListener('pointercancel',function(){pressed=false});
+btn.addEventListener('click',function(e){try{if(JV.ctx&&JV.ctx.state==='suspended')JV.ctx.resume()}catch(x){}if(e.detail===0)press()});   /* keyboard (Enter/Space) */
+$('jvtf').addEventListener('submit',function(e){e.preventDefault();if(JV.audioInit)JV.audioInit();if(listening()){if(mode==='rec')stopRec(false);else try{rec.abort()}catch(x){}}sendJSON(inp.value)});
+$('jvtt').addEventListener('click',function(){typed(!pan.classList.contains('typed'))});
+$('jvtx').addEventListener('click',function(){stopAns();if(listening()){if(mode==='rec')stopRec(false);else try{rec.abort()}catch(e){}mode=null;setOn(false)}busy=false;cur=null;pan.classList.remove('on','typed')});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pan.classList.contains('on'))$('jvtx').click()});
+window.JV_TALK={ws:WS_OK,rec:CAN_REC,inapp:INAPP,ios:IOS};
 })();
 </script>
 <script type="module" src="galaxy.js?v=7"></script>
