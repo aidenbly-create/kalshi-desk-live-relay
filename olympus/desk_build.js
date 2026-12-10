@@ -2,9 +2,9 @@
 const fs=require('fs'),path=require('path');
 module.exports=function({OUT,R,V,fonts,credit}){
  let h=R('desk_src.html');
- const real=R('real.css').replace(/@font-face\{[^}]*\}/g,'').replace(/--font:Geist,Inter,system-ui,sans-serif/,'--font:Manrope,Inter,system-ui,sans-serif').replace(/--mono:GeistMono,ui-monospace,monospace/,'--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace').replace(/font:10.5px Geist,sans-serif/,'font:10.5px Manrope,sans-serif');
+ const real=R('real.css').replace(/@font-face\{[^}]*\}/g,'').replace(/--font:Geist,Inter,system-ui,sans-serif/,'--font:Manrope,Inter,system-ui,sans-serif').replace(/--mono:GeistMono,ui-monospace,monospace/,'--mono:Manrope,Inter,system-ui,sans-serif').replace(/font:10.5px Geist,sans-serif/,'font:10.5px Manrope,sans-serif');
  h=h.replace(/<title>[^<]*<\/title><link href="https:\/\/fonts.googleapis.com[^>]*><link rel="stylesheet" href="realdesk\/real.css">/,
-  `<title>OLYMPUS OS · Desk</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000000">${fonts.replace('family=Michroma','family=JetBrains+Mono:wght@400;500&family=Michroma')}<style>${real}</style>`);
+  `<title>OLYMPUS OS · Desk</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000000">${fonts}<style>${real}</style>`);
  if(h.includes('realdesk/real.css'))throw new Error('real.css link not replaced');
  h=h.replace('</style></head>',`
 a.nv{text-decoration:none;cursor:pointer}a.nv:hover{color:var(--ink)}
