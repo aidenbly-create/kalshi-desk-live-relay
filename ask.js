@@ -9,9 +9,9 @@
 // Question text is untrusted: it is length-capped and control-char-stripped here and only ever used as quoted text inside the LLM prompt on the box.
 //   GET  /d/<VIEW_TOKEN>/ask/<id>?v=<n>&p=<parts played>&wait=15  long-poll: returns as soon as the box posts something new; parts[] = spoken sentences (mp3) after index p
 //   GET  /d/<VIEW_TOKEN>/acks   instant 'thinking' clips the page plays the moment a question is sent;  POST /ask-acks (secret) {lines:[{text,mp3,dur}]}
-// Limits: 1 question / 5 s and 60 / hour across the dashboard, 10 waiting at once, 300 chars, 2 KB body. Memory only; entries expire after 15 min.
+// Limits: no spacing rule (questions asked back to back queue and are answered in order), 240 / hour across the dashboard, 10 waiting at once, 300 chars, 2 KB body. Memory only; entries expire after 15 min.
 const crypto = require('crypto');
-const MAX_Q = 300, MIN_GAP_MS = 5000, PER_HOUR = 60, MAX_PENDING = 10, MAX_AUDIO = 1 << 20, TTL_MS = 15 * 60 * 1000, MAX_ANSWER = 2 << 20;
+const MAX_Q = 300, PER_HOUR = 240, MAX_PENDING = 10, MAX_AUDIO = 1 << 20, TTL_MS = 15 * 60 * 1000, MAX_ANSWER = 2 << 20;
 function attach(server) {
   const SECRET = process.env.PUSH_SECRET || '', ROOT = '/d/' + (process.env.VIEW_TOKEN || '');
   const same = (a, b) => { const A = Buffer.from(String(a)), B = Buffer.from(String(b)); return A.length === B.length && crypto.timingSafeEqual(A, B); };
@@ -36,8 +36,7 @@ function attach(server) {
   function handle(req, res) {
     const u = req.url.split('?'); const p = u[0], qs = new URLSearchParams(u[1] || '');
     const limited = (res) => { gc(); const now = Date.now();
-      if (now - lastAsk < MIN_GAP_MS) return send(res, 429, { error: 'one question every 5 seconds', retry_s: Math.ceil((MIN_GAP_MS - (now - lastAsk)) / 1000) }), true;
-      if (times.length >= PER_HOUR) return send(res, 429, { error: 'hourly limit reached (60 questions)', retry_s: Math.ceil((3600e3 - (now - times[0])) / 1000) }), true;
+      if (times.length >= PER_HOUR) return send(res, 429, { error: 'hourly limit reached (240 questions)', retry_s: Math.ceil((3600e3 - (now - times[0])) / 1000) }), true;
       if (pendingList().length >= MAX_PENDING) return send(res, 429, { error: 'too many questions waiting', retry_s: 10 }), true;
       return false; };
     const enqueue = (extra) => { const now = Date.now(); lastAsk = now; times.push(now); const id = crypto.randomBytes(6).toString('hex');
