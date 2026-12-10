@@ -34,7 +34,7 @@ function typed(on){pan.classList.toggle('typed',on!==false);if(on!==false)setTim
 function duck(on){try{if(JV.gain)JV.gain.gain.value=on?0.12:(JV.mute?0:1)}catch(e){}JV.talking=!!on}
 function stopAns(){playTok++;if(src){try{src.stop()}catch(e){}src=null}duck(false)}
 function decode(b64){return new Promise(function(res,rej){var s=atob(b64),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);try{var p=JV.ctx.decodeAudioData(u.buffer,res,rej);if(p&&p.then)p.then(res,rej)}catch(e){rej(e)}})}
-function playBuf(b,tok){if(!b||tok!==playTok||!JV.ctx||JV.mute)return Promise.resolve(0);
+function playBuf(b,tok){if(!b||tok!==playTok||!JV.ctx||JV.mute)return Promise.resolve(0);if(!audioOk()){setHint('Sound is blocked on this device. Tap anywhere, then ask again. The answer is shown as text.')}
  return new Promise(function(done){var s=JV.ctx.createBufferSource();s.buffer=b;s.connect(JV.ctx.destination);src=s;s.onended=function(){if(src===s)src=null;done(b.duration)};try{s.start()}catch(e){done(0)}})}
 function playClip(b64){var tok=playTok;if(!b64||!JV.ctx||JV.mute)return Promise.resolve(0);return decode(b64).then(function(b){return playBuf(b,tok)}).catch(function(){return 0})}
 /* answers arrive as spoken sentences: decode each the moment it lands and queue it behind the one that is playing */
@@ -105,17 +105,32 @@ function press(){if(JV.audioInit)JV.audioInit();loadAcks();
  if(INAPP&&!CAN_REC){fail('I can\u2019t reach the microphone, sir.','This in-app browser blocks the microphone. Open this page in Safari or Chrome. You can also type your question.',true);return}
  stopAns();if(JV.stopVoice)JV.stopVoice();setHint('');pan.classList.remove('typed');
  if(WS_OK)startWS();else startRec()}
-var pressed=false;
-function bindBtn(b){b.addEventListener('pointerdown',function(e){if(e.button>0)return;e.preventDefault();e.stopPropagation();pressed=true;downAt=Date.now();press()});
- b.addEventListener('pointerup',function(){try{if(JV.ctx&&JV.ctx.state==='suspended')JV.ctx.resume()}catch(e){}if(!pressed)return;pressed=false;if(Date.now()-downAt>700&&listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(e){}}}});
- b.addEventListener('pointercancel',function(){pressed=false});
- b.addEventListener('click',function(e){try{if(JV.ctx&&JV.ctx.state==='suspended')JV.ctx.resume()}catch(x){}if(e.detail===0)press()});}
-[btn].concat([].slice.call(document.querySelectorAll('[data-talk]'))).forEach(bindBtn);
-[].slice.call(document.querySelectorAll('[data-type]')).forEach(function(el){el.addEventListener('click',function(e){e.stopPropagation();if(JV.audioInit)JV.audioInit();show('','',false);typed(true)})});
+
+/* iOS: audio only plays after a user gesture, and Web Audio is muted by the silent switch unless the page is on the "playback" audio session.
+   The first tap anywhere unlocks both: audio session, AudioContext (resumed + a silent buffer), and a silent <audio> element. */
+var unlocked=false,SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(JV.audioInit)JV.audioInit();up();
+ try{if(JV.ctx&&!unlocked){var b=JV.ctx.createBuffer(1,1,22050),s=JV.ctx.createBufferSource();s.buffer=b;s.connect(JV.ctx.destination);s.start(0)}}catch(e){}
+ if(!unlocked){unlocked=true;try{var a=new Audio(SIL);a.setAttribute('playsinline','');a.volume=0;var p=a.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}}
+['pointerdown','touchend','click','keydown'].forEach(function(ev){document.addEventListener(ev,function h(){unlock();if(unlocked&&JV.ctx&&JV.ctx.state==='running')document.removeEventListener(ev,h,true)},true)});
+function audioOk(){up();return !!(JV.ctx&&JV.ctx.state==='running')}
+var pressed=false,lastPT='';
+/* controls are found at event time (the home builds its mic / Ask buttons after this script loads, so binding by querySelectorAll at load missed them) */
+function ctl(e){var t=e.target;return t&&t.closest?t.closest('[data-talk],#jvtalk'):null}
+function up(){try{if(JV.ctx&&JV.ctx.state!=='running')JV.ctx.resume()}catch(e){}}
+document.addEventListener('pointerdown',function(e){var b=ctl(e);if(!b||e.button>0)return;e.stopPropagation();unlock();lastPT=e.pointerType||'';b.classList.add('jv-press');
+ if(lastPT==='touch')return;   /* iOS Safari grants mic / speech permission only inside click (touchend), not touchstart: touch taps start on click below */
+ e.preventDefault();pressed=true;downAt=Date.now();press()},true);
+document.addEventListener('pointerup',function(e){var b=ctl(e);[].forEach.call(document.querySelectorAll('.jv-press'),function(x){x.classList.remove('jv-press')});if(!b)return;e.stopPropagation();up();if(!pressed)return;pressed=false;if(Date.now()-downAt>700&&listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(x){}}}},true);
+document.addEventListener('pointercancel',function(){pressed=false},true);
+document.addEventListener('click',function(e){var b=ctl(e);if(!b){var ty=e.target&&e.target.closest&&e.target.closest('[data-type]');if(ty){e.stopPropagation();unlock();show('','',false);typed(true)}return}
+ e.stopPropagation();up();if(e.detail===0||lastPT==='touch'){lastPT='';unlock();press()}},true);
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[data-talk],[data-type]')&&e.target.tagName!=='BUTTON'){e.preventDefault();e.target.click()}});
 $('jvtf').addEventListener('submit',function(e){e.preventDefault();if(JV.audioInit)JV.audioInit();if(listening()){if(mode==='rec')stopRec(false);else try{rec.abort()}catch(x){}}sendJSON(inp.value)});
 $('jvtt').addEventListener('click',function(){typed(!pan.classList.contains('typed'))});
 $('jvtx').addEventListener('click',function(){stopAns();if(listening()){if(mode==='rec')stopRec(false);else try{rec.abort()}catch(e){}mode=null;setOn(false)}busy=false;cur=null;pan.classList.remove('on','typed')});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pan.classList.contains('on'))$('jvtx').click()});
 window.JV_TALK={ws:WS_OK,rec:CAN_REC,inapp:INAPP,ios:IOS};
-window.JV_TALK.press=press;window.JV_TALK.ask=sendJSON;
+window.JV_TALK.press=press;window.JV_TALK.ask=function(q){unlock();show(q,'Thinking',true);return sendJSON(q)};window.JV_TALK.type=function(){unlock();show('','',false);typed(true)};window.JV_TALK.unlock=unlock;
 })();

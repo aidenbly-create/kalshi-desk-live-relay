@@ -7,7 +7,7 @@ const pp=['CopyShader','LuminosityHighPassShader','EffectComposer','RenderPass',
 const fonts='<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Michroma&display=swap" rel="stylesheet">';
 const pre=['oly/t/earth_night_4k.webp','oly/t/sky_4k.webp'].map(h=>`<link rel="preload" as="image" href="${h}">`).join('');
 // ---- home
-fs.writeFileSync(path.join(OUT,'home.js'),['window.OLY_TEX="oly/t/";window.A={};',R('home_data.js'),R('bust.js'),R('scene3.js'),R('v3.js'),R('ol.js'),R('cine.js'),R('boot.js')].join('\n;\n'));
+fs.writeFileSync(path.join(OUT,'home.js'),['window.OLY_TEX="oly/t/";window.A={};',R('home_data.js'),R('bust.js'),R('scene3.js'),R('v3.js'),R('ui.js'),R('ol.js'),R('nav.js'),R('cine.js'),R('boot.js')].join('\n;\n'));
 const css=R('ol.css').replace('@@VCSS@@',()=>R('v3.css'))+`
 #ld{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s;pointer-events:none}
 #ld b{font:400 12px Michroma,Manrope,sans-serif;letter-spacing:.42em;color:#bfa77a;animation:ldp 1.6s ease-in-out infinite}@keyframes ldp{50%{opacity:.35}}
