@@ -56,9 +56,9 @@ const OLY = {};
     else OLY[r] = fs.readFileSync(path.join(dir, e.name));
   }
 })(path.join(PUB, 'oly'), '');
-const OLY_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+const OLY_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 const olyType = (f) => OLY_TYPES[path.extname(f)] || 'application/octet-stream';
-const olyCache = (f) => /^(lib|t)\//.test(f) ? 'private, max-age=604800' : 'private, max-age=300';
+const olyCache = (f) => /^(lib|t|v)\//.test(f) ? 'private, max-age=604800' : 'private, max-age=300';
 const HOME = OLY['home.html'] || null, DESKPAGE = OLY['desk.html'] || null;
 
 const ASTRO = {};
@@ -142,7 +142,18 @@ const server = http.createServer((req, res) => {
     if (p === BASE + '/') { const b = HOME || UNIFIED; return addEgress(b.length), send(res, 200, b, 'text/html; charset=utf-8'); }
     if (p === BASE + '/v2') return addEgress(UNIFIED.length), send(res, 200, UNIFIED, 'text/html; charset=utf-8');
     if (p === BASE + '/desk' && DESKPAGE) return addEgress(DESKPAGE.length), send(res, 200, DESKPAGE, 'text/html; charset=utf-8');
-    if (p.startsWith(BASE + '/oly/')) { const f = p.slice(BASE.length + 5), b = OLY[f]; if (!b || f.includes('..')) return nf(res); return addEgress(b.length), send(res, 200, b, olyType(f), { 'Cache-Control': olyCache(f) }); }
+    if (p.startsWith(BASE + '/oly/')) {
+      const f = p.slice(BASE.length + 5), b = OLY[f]; if (!b || f.includes('..')) return nf(res);
+      // cinematic background videos: byte ranges (iOS Safari only plays <video> from servers that answer Range with 206)
+      const m = f.startsWith('v/') && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (m) {
+        let a = m[1] === '' ? Math.max(0, b.length - Number(m[2] || 0)) : Number(m[1]), z = m[1] !== '' && m[2] !== '' ? Math.min(Number(m[2]), b.length - 1) : b.length - 1;
+        if (a > z || a >= b.length) return send(res, 416, '', 'text/plain', { 'Content-Range': 'bytes */' + b.length });
+        const part = b.subarray(a, z + 1);
+        return addEgress(part.length), send(res, 206, part, olyType(f), { 'Cache-Control': olyCache(f), 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${z}/${b.length}` });
+      }
+      return addEgress(b.length), send(res, 200, b, olyType(f), Object.assign({ 'Cache-Control': olyCache(f) }, f.startsWith('v/') ? { 'Accept-Ranges': 'bytes' } : {}));
+    }
     if (p === BASE + '/bg.webp') return addEgress(BG.length), send(res, 200, BG, 'image/webp', { 'Cache-Control': 'private, max-age=86400' });
     if (p.startsWith(BASE + '/voice/') && VOICE[p.slice(BASE.length + 7)]) { const b = VOICE[p.slice(BASE.length + 7)]; return addEgress(b.length), send(res, 200, b, 'audio/mpeg', { 'Cache-Control': 'private, max-age=86400' }); }
     if (p === BASE + '/galaxy.js') return addEgress(GALAXY_JS.length), send(res, 200, GALAXY_JS, 'text/javascript; charset=utf-8', { 'Cache-Control': 'private, max-age=3600' });
