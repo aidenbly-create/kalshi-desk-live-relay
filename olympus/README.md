@@ -1,0 +1,7 @@
+# OLYMPUS OS pages (photoreal gold/black)
+Sources for `public/oly/` — run `node olympus/build.js` after editing, then commit the built files (the relay serves public/oly from memory).
+- Home (`/d/<token>/`): `ol.js` + `v3.js` (layout/panels), `scene3.js` (three.js r147 stage: gold night-lights globe, PBR pedestal, reflective floor, station window, Saturn, bloom + film grade), `bust.js` (JARVIS particle head), `home_data.js` (window.JVS from live feeds), `boot.js` (deep links, preload gate, live refresh). `?intro=0` skips the intro.
+- Desks (`/d/<token>/desk?desk=<key or name>`): `desk_src.html` (layout) + `real.css`, `desk.js` (renders `LIVE.view(k)`), `deskscene.js` (planet + gold Earth backdrop). Keys: p perps, w powell, d desk300, b edge book, s strategy book, x bot team, m master, t tournament, me personal, f finances (private: shows nothing financial).
+- `public/oly/live.js`: feed adapters copied from the V2 dashboard (`public/desk.html`, still served at `/d/<token>/v2`).
+- `public/oly/talk.js`: Talk to JARVIS (ask / ask-audio / acks / ask/<id> long-poll; Wyman voice clips come from the box).
+Smoothness: time-based animation on the rAF timestamp, intro clock starts only after textures + data + fonts are ready, panel motion is transform/opacity only and stops once settled, cached layout reads, batched particle drawing, DPR caps (2 desktop / 1.5 phone) with adaptive step-down, bloom off on phones.

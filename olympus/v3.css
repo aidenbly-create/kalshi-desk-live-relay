@@ -1,0 +1,48 @@
+#ui{grid-template-columns:176px 318px minmax(0,1fr) 284px;grid-template-rows:60px minmax(0,1fr) 128px;grid-template-areas:"top top top top" "side lcol stage rcol" "brow brow brow brow"}
+#top{grid-area:top;display:grid!important;grid-template-columns:176px 1fr 284px;gap:14px;align-items:start}
+#top>*{grid-row:1}#top #brand{grid-column:1}#top #tabs{grid-column:2;justify-self:center}#top #tools{grid-column:3;align-self:start}
+#side{grid-area:side;align-self:start}
+#lcol{grid-area:lcol;display:flex;flex-direction:column;gap:14px}
+#gcard{padding:18px 18px 16px;display:flex;flex-direction:column;position:relative;overflow:hidden;min-height:208px}
+#gcard .jhead{position:absolute;right:-22px;top:-6px;width:170px;height:170px;object-fit:contain;opacity:.92;pointer-events:none}
+#gcard h1{margin:0;font-size:26px;font-weight:400;max-width:200px;line-height:1.15}#gcard p{margin:10px 0 0;font-size:12px;line-height:1.55;color:#b9b1a3;max-width:215px}#gcard p b{color:#fff}
+#gcard .who{display:flex;gap:8px;align-items:baseline;margin-top:auto;padding-top:12px}
+#stage{grid-area:stage}
+#rcol{grid-area:rcol;display:flex;flex-direction:column;gap:14px}
+#brow{grid-area:brow;display:grid;grid-template-columns:1fr 1.2fr 1.5fr 1fr 1fr;gap:14px}
+#brow>.gl{min-height:0}
+#brow #goal{padding-right:16px;order:0}
+#jbar{display:flex;align-items:center;gap:12px;padding:0 20px;border-radius:99px;height:56px;align-self:center}
+#jbar .mi{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,221,160,.4);display:flex;align-items:center;justify-content:center;color:#f4e8d0}
+#jbar b{font-size:13px;font-weight:600;white-space:nowrap}#jbar .wave{flex:1;height:34px;min-width:40px}
+#alistm{display:none}
+#alist{position:absolute;right:0;top:50%;transform:translateY(-52%);display:flex;flex-direction:column;gap:12px;z-index:3}
+.ao{display:flex;align-items:center;gap:12px;padding:6px 16px 6px 8px;border-radius:99px;background:linear-gradient(90deg,rgba(30,25,20,.55),rgba(10,8,6,.3));box-shadow:inset 0 0 0 1px rgba(255,236,200,.14)}
+.ao i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,var(--c) 45%,#1a120a 100%);box-shadow:0 0 14px var(--c),inset 0 -3px 6px rgba(0,0,0,.5);flex:none}
+.ao b{display:block;font-size:11px;letter-spacing:.14em}.ao small{display:block;font-size:9.5px;color:var(--mut);margin-top:1px}
+@media (max-width:760px){
+ #top{display:flex!important}#lcol{display:contents}#rcol{display:contents}
+ #gcard{min-height:160px}#gcard .jhead{width:120px;height:120px;right:-8px}
+ #stage{height:min(100vw,420px)}
+ #alist{display:none}#alistm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .ao{padding:5px 10px 5px 6px;gap:8px}.ao small{display:none}.ao b{font-size:10px}
+ #brow{display:flex;flex-direction:column;gap:12px}#jbar{order:-1}
+ #today{order:5}
+}
+/* ---- photoreal regrade: crisp glass, hairline borders, no cartoon glow ---- */
+#bg{display:none}
+#gl3{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gl{background:linear-gradient(170deg,rgba(22,19,16,.58),rgba(8,7,6,.62));-webkit-backdrop-filter:blur(18px) saturate(1.05);backdrop-filter:blur(18px) saturate(1.05);box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,240,215,.06)}
+.gl:before{background:linear-gradient(150deg,rgba(255,236,205,.42),rgba(255,236,200,.10) 28%,rgba(255,236,200,.06) 70%,rgba(255,236,200,.24))}
+#brand svg{filter:none}#tools .ic .dot{box-shadow:none}#side a.on{box-shadow:none}
+#tabs a.on:after{filter:none;opacity:.8}
+.srow .l:before,.srow .l.w:before{box-shadow:none}
+#goal svg circle{filter:none!important}
+#gcard .jhead{right:-14px;top:0;width:180px;height:200px;opacity:1}
+.ao{background:rgba(14,12,10,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,236,200,.13)}
+.ao i{background-size:220% 100%;background-position:30% 50%;box-shadow:inset -6px -5px 9px rgba(0,0,0,.78),inset 2px 2px 4px rgba(255,240,220,.12)}
+.ao:nth-child(1) i{background-image:url(oly/t/moon_1k.webp)}.ao:nth-child(2) i{background-image:url(oly/t/mars_1k.webp)}.ao:nth-child(3) i{background-image:url(oly/t/venus_1k.webp)}
+.ao:nth-child(4) i{background-image:url(oly/t/jupiter_1k.webp)}.ao:nth-child(5) i{background-image:url(oly/t/mercury_1k.webp)}.ao:nth-child(6) i{background-image:url(oly/t/saturn_1k.webp)}
+#credit{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;font-size:8.5px;letter-spacing:.04em;color:#6d675e;white-space:nowrap;pointer-events:auto;z-index:4}
+@media (max-width:760px){#gcard .jhead{width:120px;height:150px;right:-6px}#credit{position:static;transform:none;white-space:normal;text-align:center;padding:4px 10px 0;order:99}}
+#gcard p{max-width:60%;position:relative;z-index:1;text-shadow:0 1px 8px rgba(0,0,0,.7)}

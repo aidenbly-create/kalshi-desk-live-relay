@@ -4,7 +4,8 @@
 //   VIEW_TOKEN   (env) required: long random string; the viewing page lives at /d/<VIEW_TOKEN>/
 // Routes (everything else is 404):
 //   GET  /healthz                   -> "ok" (for the host's health check)
-//   GET  /d/<token>/  /bg.webp  /state   viewing page, backdrop, JSON snapshot (polling fallback)
+//   GET  /d/<token>/  /bg.webp  /state   viewing page (OLYMPUS home), backdrop, JSON snapshot (polling fallback)
+//   GET  /d/<token>/desk?desk=<key>  /oly/<file>  /v2   OLYMPUS desk interiors, their static assets, the V2 dashboard
 //   WS   /d/<token>/ws              viewers (receive only)
 //   WS   /push  (x-push-secret)     the box's pusher
 //   POST /push  (x-push-secret)     HTTP fallback for the pusher: JSON array of {e,d} messages
@@ -42,6 +43,24 @@ const UNIFIED = fs.readFileSync(path.join(PUB, 'desk.html'));
 const VOICE = {};
 try { for (const f of fs.readdirSync(path.join(PUB, 'voice'))) if (/^[a-z0-9_]+\.mp3$/.test(f)) VOICE[f] = fs.readFileSync(path.join(PUB, 'voice', f)); } catch (_) {}
 const GALAXY_JS = fs.readFileSync(path.join(PUB, 'galaxy.js'));
+// OLYMPUS OS pages (public/oly, built by olympus/build.js): photoreal home at the token root, desk interiors at desk?desk=<key>,
+// the V2 dashboard (desk.html) stays reachable at v2. Every file under public/oly is loaded once at startup and served from memory.
+const OLY = {};
+(function walk(dir, rel) {
+  let ents = [];
+  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
+  for (const e of ents) {
+    if (!/^[\w.-]+$/.test(e.name)) continue;
+    const r = rel ? rel + '/' + e.name : e.name;
+    if (e.isDirectory()) walk(path.join(dir, e.name), r);
+    else OLY[r] = fs.readFileSync(path.join(dir, e.name));
+  }
+})(path.join(PUB, 'oly'), '');
+const OLY_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+const olyType = (f) => OLY_TYPES[path.extname(f)] || 'application/octet-stream';
+const olyCache = (f) => /^(lib|t)\//.test(f) ? 'private, max-age=604800' : 'private, max-age=300';
+const HOME = OLY['home.html'] || null, DESKPAGE = OLY['desk.html'] || null;
+
 const ASTRO = {};
 try {
   for (const f of fs.readdirSync(path.join(PUB, 'astro'))) {
@@ -120,7 +139,10 @@ const server = http.createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return nf(res);
     if (p === '/healthz') return send(res, 200, 'ok');
     if (p === BASE) return send(res, 301, '', 'text/plain', { Location: BASE + '/' });
-    if (p === BASE + '/') return addEgress(UNIFIED.length), send(res, 200, UNIFIED, 'text/html; charset=utf-8');
+    if (p === BASE + '/') { const b = HOME || UNIFIED; return addEgress(b.length), send(res, 200, b, 'text/html; charset=utf-8'); }
+    if (p === BASE + '/v2') return addEgress(UNIFIED.length), send(res, 200, UNIFIED, 'text/html; charset=utf-8');
+    if (p === BASE + '/desk' && DESKPAGE) return addEgress(DESKPAGE.length), send(res, 200, DESKPAGE, 'text/html; charset=utf-8');
+    if (p.startsWith(BASE + '/oly/')) { const f = p.slice(BASE.length + 5), b = OLY[f]; if (!b || f.includes('..')) return nf(res); return addEgress(b.length), send(res, 200, b, olyType(f), { 'Cache-Control': olyCache(f) }); }
     if (p === BASE + '/bg.webp') return addEgress(BG.length), send(res, 200, BG, 'image/webp', { 'Cache-Control': 'private, max-age=86400' });
     if (p.startsWith(BASE + '/voice/') && VOICE[p.slice(BASE.length + 7)]) { const b = VOICE[p.slice(BASE.length + 7)]; return addEgress(b.length), send(res, 200, b, 'audio/mpeg', { 'Cache-Control': 'private, max-age=86400' }); }
     if (p === BASE + '/galaxy.js') return addEgress(GALAXY_JS.length), send(res, 200, GALAXY_JS, 'text/javascript; charset=utf-8', { 'Cache-Control': 'private, max-age=3600' });

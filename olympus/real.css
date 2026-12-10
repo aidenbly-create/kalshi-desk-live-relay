@@ -1,0 +1,14 @@
+/* OLYMPUS · realistic tokens: neutral black, hairline glass, minimal glow. Gold is a small accent only. */
+@font-face{font-family:Geist;src:url(../fonts/Geist.ttf) format('truetype');font-weight:100 900}
+@font-face{font-family:GeistMono;src:url(../fonts/GeistMono.ttf) format('truetype');font-weight:100 900}
+:root{--bg:#050505;--ink:#f1efeb;--ink2:#aeaaa4;--ink3:#77736d;--ink4:#4a4743;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+ --gold:#d9bf8c;--up:#6fd9a0;--down:#f07a7a;--font:Geist,Inter,system-ui,sans-serif;--mono:GeistMono,ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+.gl{position:relative;background:rgba(12,12,12,.46);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1)}
+.gl:before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.05) 30%,rgba(255,255,255,0) 60%,rgba(255,255,255,.08));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.cap{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);font-weight:500}
+.mono{font-family:var(--mono)}.up{color:var(--up)}.down{color:var(--down)}
+.ax{fill:#6c6862;font:10.5px Geist,sans-serif}
