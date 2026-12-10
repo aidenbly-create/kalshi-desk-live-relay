@@ -321,6 +321,9 @@ C.start=function(){if(started||C.failed)return;started=true;
  if(I){I.addEventListener('ended',toLoop);play(I)}else play(L);
  fbT=setTimeout(function(){if(!C.on)fallback()},6000);
  var sk=document.getElementById('skip');sk&&sk.addEventListener('click',function(){if(I&&!I._done){try{I.pause()}catch(e){}toLoop()}});};
+// stall watchdog: an intro stuck buffering for 3 s skips to the loop; a loop stuck for 8 s hands over to the three.js fallback
+var lastT=-1,stuck=0;setInterval(function(){if(!started||!C.on||C.failed||document.hidden)return;var v=(I&&!I._done)?I:L;if(v.paused&&!v.ended){stuck=0;return}
+ if(Math.abs(v.currentTime-lastT)<0.01){stuck+=0.5;if(v===I&&stuck>=3){stuck=0;toLoop()}else if(v===L&&stuck>=8){C.on=false;fallback()}}else stuck=0;lastT=v.currentTime},500);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&C.on){var v=(I&&!I._done)?I:L;if(v.paused)play(v)}});
 var S=window.OL_START;if(S)window.OL_START=function(){S.apply(this,arguments);C.start()};
 })();
