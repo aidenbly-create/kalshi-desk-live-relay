@@ -632,6 +632,13 @@ function period(){var d=new Date(),et=new Date(d.toLocaleString('en-US',{timeZon
 var FIX={morning:'Good morning, sir. Up before noon. Impressive.',afternoon:'Good afternoon, sir. Lovely of you to join us.',evening:'Good evening, sir. The markets closed. Your curiosity, sadly, has not.',late:'Burning the midnight oil, sir. Sleep remains an option, though clearly not yours.',weekend:'The weekend, sir. Most people rest. You, of course, are checking your desks.'};
 JV.voiceDoc=null;JV.voiceAge=1e9;
 JV.fetchVoice=function(){return fetch('voice/state',{cache:'no-store'}).then(function(r){JV.voiceAge=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(function(d){if(d&&d.base&&d.full)JV.voiceDoc=d;return d}).catch(function(){return null})};
+/* live callouts: the box narrator (voice feed "callout") interrupts with a short spoken line when something happens on a desk. Skipped while muted, hidden, mid-tour, or if older than 2 min. */
+JV.lastCallout=null;
+JV.pollCallout=function(){if(!JV.ctx||JV.mute||document.hidden)return;fetch('voice/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){var c=d&&d.callout;if(!c||!c.mp3||!c.id)return;
+ if(JV.lastCallout===null){JV.lastCallout=c.id;return}if(c.id===JV.lastCallout)return;JV.lastCallout=c.id;
+ if(Date.now()/1000-(+c.ts||0)>120||root.classList.contains('tour'))return;var k='co_'+c.id;JV.loadB64(k,c.mp3);
+ JV.play(k).then(function(dur){if(!dur)return;var el=$('jvcap');if(el&&!root.classList.contains('tour')){el.textContent=c.text;el.classList.add('on');setTimeout(function(){if(el.textContent===c.text)el.classList.remove('on')},dur*1000+1200)}})}).catch(function(){})};
+setInterval(JV.pollCallout,20000);
 JV.pickGreeting=function(){var d=JV.voiceDoc,S=window.JVS;
  if(d&&JV.voiceAge<180){var f=d.facts||{},full=false;
   if(S&&S.n===f.desks_n&&f.desks_ok===f.desks_n&&Math.abs(Math.round(S.tpl)-Math.round(f.today_pnl))<=(+f.tol||1))full=true;
