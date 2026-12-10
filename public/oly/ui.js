@@ -129,6 +129,11 @@ window.OLHIST={
    '<div class="hx-sec"><button class="ous-b" type="button" data-ask="How has the Bot Team done overall" style="margin:2px 0 0">Ask JARVIS</button></div>';
   U.open('Bot Team history','Paper · closed trades and days',html,{name:'history',wide:true})}};
 })();
+
+/* Live panels re-render every ~2s with identical markup. Replacing the nodes under a finger swallows the tap (pointerdown and pointerup land on different elements, so no click). Skip writes that would not change anything. */
+(function(){var d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(!d||!d.set)return;
+var ids={nav:1,sys:1,mini:1,sats:1,mchips:1,pos:1,feed:1,brief:1,orbit:1,ch:1,eq:1,wv:1,tabs:1,desks:1,today:1,alist:1,alistm:1};
+Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){if(this.id&&ids[this.id]===1&&typeof v==='string'){if(this._ih===v&&this.firstChild)return;this._ih=v}d.set.call(this,v)}})})();
 function ready(f){if(D.readyState!=='loading')f();else D.addEventListener('DOMContentLoaded',f)}
 ready(applyPrefs);
 })();
