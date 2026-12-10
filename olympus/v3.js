@@ -40,5 +40,5 @@ var BUST=(function(){var s=atob(window.BUSTPTS||''),n=s.length/6|0,P=new Float32
 window.VCFG={pin:3.5,bootEnd:0,noFx:true,
  layout:function(T,W,H,u,ORBS){return {core:{x:0,y:0,d:0,s:1,o:0},orbs:[]}},
  draw:function(g,T,L,W,H,u){var st=window.STAGE_RECT||document.getElementById('stage').getBoundingClientRect();var m=u.mobile;
-  if(window.SC3&&SC3.ready)SC3.frame(T,{x:st.left+(m?0:st.width*-.08),y:st.top,w:st.width,h:st.height},innerWidth,innerHeight,m);
+  if(window.SC3&&SC3.ready&&(!window.CINE||CINE.failed))SC3.frame(T,{x:st.left+(m?0:st.width*-.08),y:st.top,w:st.width,h:st.height},innerWidth,innerHeight,m);
   BUST(document.getElementById('jbust'),T,u.ease((T-3.6)/1.2))}};
