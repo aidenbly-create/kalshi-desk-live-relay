@@ -163,7 +163,7 @@ window.buildVariant=function(P,ic,I,rows,ORBS,AGENTS,D){
  var left='<div id="lcol">'+greet+today+'</div>';
  var right='<div id="rcol">'+P.eq()+P.desks(7)+'</div>';
  var bar='<div id="jbar" class="gl in" data-d=".5"><div class="mi">'+ic('mic')+'</div><b>Speak to JARVIS…</b><canvas class="wave" id="wave"></canvas></div>';
- var brow='<div id="brow">'+VB.tc(D)+P.goal()+bar+VB.td(rows,D)+'<div class="gl p in" data-d=".65"><div class="pt">Health</div><div class="big" style="font-size:20px;color:var(--gold2)">Connect</div><div class="sm">No biometrics linked</div></div></div>';
+ var brow='<div id="brow">'+VB.tc(D)+P.goal()+bar+VB.td(rows,D)+'<div id="hcard" class="gl p in" data-d=".65"><div class="pt">Health</div><div class="big" style="font-size:20px;color:var(--gold2)">Connect</div><div class="sm">No biometrics linked</div></div></div>';
  var alm='<div id="alistm" class="in" data-d="1.4">'+AGENTS.map(function(a){return '<div class="ao"><i style="--c:'+a[2]+'"></i><div><b>'+a[0]+'</b><small>'+a[1]+'</small></div></div>'}).join('')+'</div>';
  var ui='<div id="top">'+top+'</div>'+P.side()+left+'<div id="stage"><canvas id="fx"></canvas></div>'+alm+right+brow+P.tabm();
  var agents='<div id="alist" class="in" data-d="1.4">'+AGENTS.map(function(a){return '<div class="ao"><i style="--c:'+a[2]+'"></i><div><b>'+a[0]+'</b><small>'+a[1]+'</small></div></div>'}).join('')+'</div>';
@@ -178,18 +178,119 @@ var BUST=(function(){var s=atob(window.BUSTPTS||''),n=s.length/6|0,P=new Float32
  var COL=[];for(var b=0;b<NB;b++){var a=((b+.5)/NB).toFixed(3);COL.push('rgba(255,214,150,'+a+')','rgba(255,236,196,'+a+')')}
  function measure(){if(!cvs)return;cw=cvs.clientWidth;ch=cvs.clientHeight}
  addEventListener('resize',measure);addEventListener('olsize',measure);
- return function(cv,T,al){if(!cv||!n)return;if(cvs!==cv){cvs=cv;measure()}var w=cw,h=ch,d=Math.min(devicePixelRatio||1,2);if(!w)return;if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);if(al<=0)return;g.globalCompositeOperation='lighter';
+ var lastD=-1e9,lastAl=-1;
+ return function(cv,T,al){if(!cv||!n)return;if(cvs!==cv){cvs=cv;measure()}
+  /* the particle head is ~tens of thousands of fillRects: redraw it ~12 fps (phones: ~10 fps, every 2nd point), and not at all while hidden, behind a sheet, or in low-motion mode */
+  var now=performance.now(),mob=innerWidth<=760,gap=al<1?40:(mob?100:70);if(document.hidden)return;if(al>=1&&lastAl>=1&&(now-lastD<gap||document.documentElement.classList.contains('ol-lite')&&lastD>0||(window.OLUI&&OLUI.isOpen&&OLUI.isOpen())))return;lastD=now;lastAl=al;var stp=mob?2:1;var w=cw,h=ch,d=Math.min(devicePixelRatio||1,2);if(!w)return;if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);if(al<=0)return;g.globalCompositeOperation='lighter';
   var a=1.05+.16*Math.sin(T*.22),ca=Math.cos(a),sa=Math.sin(a),sc=h*.62,cx=w*.48,cy=h*.36,st13=T*1.3;
   for(var b=0;b<BX.length;b++)BX[b].length=0;
-  for(var i=0;i<n;i++){var x0=P[i*4],y=P[i*4+1],z0=P[i*4+2],r=P[i*4+3],x=x0*ca+z0*sa,z=-x0*sa+z0*ca,f=3.5/(3.5-z),px=cx+x*sc*f,py=cy-y*sc*f;
+  for(var i=0;i<n;i+=stp){var x0=P[i*4],y=P[i*4+1],z0=P[i*4+2],r=P[i*4+3],x=x0*ca+z0*sa,z=-x0*sa+z0*ca,f=3.5/(3.5-z),px=cx+x*sc*f,py=cy-y*sc*f;
    var fade=(h*.98-py)/(h*.3);fade=fade<0?0:fade>1?1:fade;var bb=(.32+.6*(z+.55))*fade*al*(.75+.25*Math.sin(st13+r*40));if(bb<=.01)continue;if(bb>1)bb=1;
-   var k=Math.min(NB-1,bb*NB|0)*2+(r>.5?1:0);BX[k].push(px,py,r<.06?1.7:1.05)}
+   var k=Math.min(NB-1,bb*NB|0)*2+(r>.5?1:0);BX[k].push(px,py,(r<.06?1.7:1.05)*(stp>1?1.35:1))}
   for(var b=0;b<BX.length;b++){var L=BX[b];if(!L.length)continue;g.fillStyle=COL[b];for(var q=0;q<L.length;q+=3)g.fillRect(L[q],L[q+1],L[q+2],L[q+2])}}})();
 window.VCFG={pin:3.5,bootEnd:0,noFx:true,
  layout:function(T,W,H,u,ORBS){return {core:{x:0,y:0,d:0,s:1,o:0},orbs:[]}},
  draw:function(g,T,L,W,H,u){var st=window.STAGE_RECT||document.getElementById('stage').getBoundingClientRect();var m=u.mobile;
   if(window.SC3&&SC3.ready&&(!window.CINE||CINE.failed))SC3.frame(T,{x:st.left+(m?0:st.width*-.08),y:st.top,w:st.width,h:st.height},innerWidth,innerHeight,m);
   BUST(document.getElementById('jbust'),T,u.ease((T-3.6)/1.2))}};
+
+;
+/* OLYMPUS shared UI: instant press feedback + a glass "sheet" for every nav item that has real content behind it. Used by the home (bundled) and the desk pages (oly/ui.js).
+   Everything shown comes from window.LIVE (live feeds) or is a plain statement of what is connected; no fake numbers. */
+(function(){
+if(window.OLUI)return;
+var U=window.OLUI={},D=document,PK='ol_prefs';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function m$(v,d){if(v==null||isNaN(v))return'—';return(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
+function s$(v,d){if(v==null||isNaN(v))return'—';if(Math.abs(v)<.005)return m$(0,d);return(v>0?'+':'−')+m$(Math.abs(v),d)}
+function cl(v){return v>=.005?'up':v<=-.005?'dn':'fl'}
+var prefs={voice:true,motion:true};try{prefs=Object.assign(prefs,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){}
+U.prefs=prefs;
+function save(){try{localStorage.setItem(PK,JSON.stringify(prefs))}catch(e){}}
+function applyPrefs(){window.JV=window.JV||{};JV.mute=!prefs.voice;D.documentElement.classList.toggle('ol-lite',!prefs.motion);
+ try{if(window.CINE&&CINE.setMotion)CINE.setMotion(prefs.motion)}catch(e){}}
+U.applyPrefs=applyPrefs;
+var css='html{-webkit-tap-highlight-color:rgba(255,221,160,.12);touch-action:manipulation}'+
+'#tabs a,#tabm a,#side a,#tools .ask,#tools .ic,#alist .ao,#alistm .ao,#tcard,#goal,#topd,#hcard,#eq,#gcard,#brand,#today .srow,#jbar,#mic,#desks .r,#tabs.dtabs a,.tabs a,.sat,.nv,.jpill,.sys,.pill.hm,.prof,.jv,.ous-r,.ous-b,.ous-x{cursor:pointer;-webkit-user-select:none;user-select:none}'+
+'#tabs a:active,#tabm a:active,#side a:active,#tools .ic:active,#tools .ask:active,.tabs a:active,.nv:active,.sat:active,.ous-b:active,.ous-x:active{transform:scale(.96);filter:brightness(1.35);transition:none}'+
+'#alist .ao:active,#alistm .ao:active,#tcard:active,#goal:active,#topd:active,#hcard:active,#eq:active,#gcard:active,#desks .r:active,#today .srow:active,.ous-r:active,.cd:active,.jv:active,.sys:active,.cd[data-sheet]:active,.kv[data-go]:active{background-color:rgba(255,221,160,.1);transition:none}'+
+'#jbar:active,#mic:active,.jpill:active{filter:brightness(1.4);transform:scale(.98);transition:none}'+
+'.ous{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden}'+
+'.ous.on{pointer-events:auto;visibility:visible}'+
+'.ous-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .16s}.ous.on .ous-bg{opacity:1}'+
+'.ous-p{position:relative;width:min(560px,94vw);max-height:min(78vh,720px);display:flex;flex-direction:column;border-radius:20px;border:1px solid rgba(255,230,190,.2);background:linear-gradient(180deg,rgba(24,19,13,.94),rgba(9,7,5,.96));box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,240,210,.08);color:#f3efe8;font:500 13px/1.45 Manrope,Inter,system-ui,sans-serif;transform:translateY(10px) scale(.985);opacity:0;transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .14s}'+
+'.ous.on .ous-p{transform:none;opacity:1}'+
+'.ous-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 10px}.ous-h b{display:block;font:600 17px Manrope,sans-serif;letter-spacing:.01em}.ous-h small{display:block;margin-top:2px;color:#a8977a;font-size:11.5px}'+
+'.ous-x{flex:none;width:36px;height:36px;margin:-6px -8px 0 0;border-radius:50%;border:1px solid rgba(255,230,190,.16);background:rgba(255,240,215,.04);color:#d9c7a3;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}'+
+'.ous-c{overflow:auto;-webkit-overflow-scrolling:touch;padding:2px 12px 16px;overscroll-behavior:contain}'+
+'.ous-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 10px;border-radius:12px}.ous-r+.ous-r{border-top:1px solid rgba(255,236,210,.06)}'+
+'.ous-r>div:first-child{min-width:0}.ous-r b{display:block;font-weight:600;color:#f6f1e8}.ous-r small{display:block;color:#a8977a;font-size:11.5px;margin-top:1px}.ous-r .v{flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}'+
+'.ous .up{color:#9fe0b0}.ous .dn{color:#f08a7a}.ous .fl{color:#cbbfa8}'+
+'.ous-n{padding:6px 10px 10px;color:#b9ac96;font-size:12.5px}.ous-n b{color:#f3efe8}'+
+'.ous-b{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 16px;margin:4px 6px 0 10px;border-radius:19px;border:1px solid rgba(255,221,160,.32);background:rgba(255,221,160,.1);color:#ffdda0;font:700 12px Manrope,sans-serif;letter-spacing:.04em}'+
+'.ous-t{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 10px;border-radius:12px}.ous-t+.ous-t{border-top:1px solid rgba(255,236,210,.06)}.ous-t small{display:block;color:#a8977a;font-size:11.5px}'+
+'.ous-sw{flex:none;width:46px;height:28px;border-radius:14px;border:1px solid rgba(255,230,190,.25);background:rgba(255,240,215,.06);position:relative;cursor:pointer;padding:0}.ous-sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#8d8068;transition:transform .12s,background .12s}.ous-sw[aria-checked=true]{background:rgba(255,221,160,.22);border-color:rgba(255,221,160,.6)}.ous-sw[aria-checked=true]:after{transform:translateX(18px);background:#ffdda0}'+
+'.ous-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:7px}.ous-bar i{display:block;height:100%;background:linear-gradient(90deg,#c99b62,#ffdda0)}'+
+'.ous-big{padding:4px 12px 2px;font:700 30px Manrope,sans-serif;letter-spacing:-.01em}.ous-big small{font:500 12px Manrope;color:#a8977a;margin-left:8px}'+
+'.ous-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:#8d8068;vertical-align:1px}.ous-dot.ok{background:#9fe0b0}.ous-dot.wait{background:#e0b86a}.ous-dot.off{background:#6d675e}'+
+'@media(max-width:700px){.ous{align-items:flex-end}.ous-p{width:100vw;max-height:84vh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom);transform:translateY(24px)}.ous-bg{background:rgba(0,0,0,.6)}}'+
+'.jv-press{filter:brightness(1.4);transform:scale(.97);transition:none}'+
+'.ous-hl{box-shadow:0 0 0 1px rgba(255,221,160,.8),0 0 26px rgba(255,200,120,.35)!important;transition:box-shadow .2s}';
+var st=D.createElement('style');st.textContent=css;(D.head||D.documentElement).appendChild(st);
+D.addEventListener('touchstart',function(){},{passive:true});   // iOS Safari only applies :active when a touch listener exists
+/* ---------- the sheet ---------- */
+var root=null,cur=null,lastFocus=null,onClose=null;
+function ensure(){if(root)return;root=D.createElement('div');root.className='ous';root.innerHTML='<div class="ous-bg"></div><div class="ous-p" role="dialog" aria-modal="true" aria-label="Details"><div class="ous-h"><div><b></b><small></small></div><button class="ous-x" type="button" aria-label="Close">×</button></div><div class="ous-c"></div></div>';D.body.appendChild(root);
+ root.querySelector('.ous-bg').addEventListener('click',U.close);root.querySelector('.ous-x').addEventListener('click',U.close);
+ D.addEventListener('keydown',function(e){if(e.key==='Escape'&&root.classList.contains('on'))U.close()});
+ root.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-go],[data-ask],[data-sheet],[data-pref]');if(!t)return;
+  if(t.hasAttribute('data-pref')){var k=t.getAttribute('data-pref');prefs[k]=!prefs[k];save();applyPrefs();t.setAttribute('aria-checked',String(!!prefs[k]));return}
+  if(t.hasAttribute('data-go')){location.href=t.getAttribute('data-go');return}
+  if(t.hasAttribute('data-sheet')){U.sheet(t.getAttribute('data-sheet'));return}
+  if(t.hasAttribute('data-ask')){var q=t.getAttribute('data-ask');U.close();if(window.JV_TALK&&JV_TALK.ask)JV_TALK.ask(q);else if(window.JV_TALK&&JV_TALK.type)JV_TALK.type()}})}
+U.open=function(title,sub,html,o){ensure();o=o||{};lastFocus=D.activeElement;cur=o.name||null;onClose=o.onClose||null;var p=root.querySelector('.ous-p');p.querySelector('b').textContent=title;p.querySelector('small').textContent=sub||'';p.querySelector('.ous-c').innerHTML=html;root.classList.add('on');root.querySelector('.ous-c').scrollTop=0;
+ try{p.querySelector('.ous-x').focus({preventScroll:true})}catch(e){}if(o.focus){var f=p.querySelector(o.focus);if(f&&f.scrollIntoView)f.scrollIntoView({block:'center'}),f.classList.add('ous-hl')}};
+U.close=function(){if(!root||!root.classList.contains('on'))return;root.classList.remove('on');cur=null;var f=onClose;onClose=null;if(f)try{f()}catch(e){}try{lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}catch(e){}};
+U.isOpen=function(){return !!(root&&root.classList.contains('on'))};U.current=function(){return cur};
+/* ---------- data helpers ---------- */
+function H(){try{return window.LIVE.home()}catch(e){return{rows:[],teq:0,tpl:0,n:0,ok:0,mtd:0,mtdParts:[],tour:null}}}
+function row(go,name,sub,v,cls,extra){return '<div class="ous-r"'+(go?' role="button" tabindex="0" data-go="'+esc(go)+'"':'')+(extra||'')+'><div><b>'+name+'</b><small>'+(sub||'')+'</small></div>'+(v!=null?'<div class="v '+(cls||'')+'">'+v+'</div>':'')+'</div>'}
+function ask(q,label){return '<button class="ous-b" type="button" data-ask="'+esc(q)+'">'+esc(label||'Ask JARVIS')+'</button>'}
+var AG=[['MARCUS','Schedule & Discipline'],['ARES','Training & Performance'],['MIDAS','Business & Opportunities'],['ORACLE','Research & Intelligence'],['FORGE','Build & Automation'],['OLYMPUS QC','Audit & Safeguards']];
+var SHEETS={
+ desks:function(){var h=H();var r=h.rows.map(function(x){return row('desk?desk='+x.k,esc(x.name),esc(x.sub)+' · equity '+m$(x.eq),s$(x.pl),cl(x.pl))}).join('');
+  var t=(h.tour||{});r+=row('desk?desk=t','Tournament','Day '+(t.day||1)+' of '+(t.days||30)+' · '+(t.n||1000).toLocaleString('en-US')+' strategies',t.best!=null?'best '+m$(t.best):'',''); r+=row('desk?desk=f','Finances','Read-only · private','','');
+  return {t:'Desks',s:h.rows.length+' paper desks · '+h.ok+' reporting',h:'<div class="ous-big">'+m$(h.teq,0)+'<small>'+s$(h.tpl)+' today</small></div>'+r}},
+ agents:function(a){var h=H();var st={'MARCUS':['Calendar not connected','sheet=calendar'],'ARES':['No training log linked','sheet=performance'],'MIDAS':['No business feed yet','sheet=business'],'ORACLE':['Tournament '+(h.tour?'day '+h.tour.day+' of '+h.tour.days:'feed pending'),'go=desk?desk=t'],'FORGE':['Relay online · '+h.ok+'/'+h.n+' desk feeds live','sheet=datahub'],'OLYMPUS QC':['Paper-only guard on · '+h.ok+'/'+h.n+' desks reporting','sheet=security']};
+  var r=AG.map(function(x){var s=st[x[0]],i=s[1].indexOf('='),t=[s[1].slice(0,i),s[1].slice(i+1)];return '<div class="ous-r" role="button" tabindex="0" id="ag-'+x[0].replace(/\W/g,'')+'" data-'+t[0]+'="'+esc(t[1])+'"><div><b>'+x[0]+'</b><small>'+x[1]+' · '+esc(s[0])+'</small></div><div class="v fl">›</div></div>'}).join('');
+  return {t:'Agents',s:'Your six-agent roster',h:r+'<div class="ous-n">JARVIS answers questions from the live desk numbers. The other agents show what they are connected to today.</div>'+ask('Give me a quick status across all desks','Ask JARVIS for a status'),f:a?'#ag-'+String(a).replace(/\W/g,''):null}},
+ goals:function(){var h=H(),G=50000,p=Math.max(0,Math.min(1,h.mtd/G));var r=(h.mtdParts||[]).map(function(x){return row('',esc(x[0]),'since start',s$(x[1]),cl(x[1]))}).join('');
+  return {t:'Primary goal',s:'$50,000 / month · paper P&L',h:'<div class="ous-big">'+s$(h.mtd)+'<small>of $50,000 · '+(p*100).toFixed(1)+'%</small></div><div style="padding:0 12px 10px"><div class="ous-bar"><i style="width:'+Math.max(p*100,.6)+'%"></i></div></div>'+r+'<div class="ous-n">Today across desks: <b>'+s$(h.tpl)+'</b>. Month-to-date sums each desk since its start balance.</div>'+ask('How far are we toward the fifty thousand dollar goal','Ask JARVIS')}},
+ performance:function(){var h=H(),rows=h.rows.slice().sort(function(a,b){return b.pl-a.pl}),mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r.pl)}).concat([1]));
+  return {t:'Performance',s:'Today, ranked · paper',h:rows.map(function(x){return '<div class="ous-r" role="button" tabindex="0" data-go="desk?desk='+x.k+'"><div style="flex:1"><b>'+esc(x.name)+'</b><div class="ous-bar"><i style="width:'+Math.max(2,Math.abs(x.pl)/mx*100)+'%;'+(x.pl<0?'background:linear-gradient(90deg,#8a4a3e,#f08a7a)':'')+'"></i></div></div><div class="v '+cl(x.pl)+'">'+s$(x.pl)+'</div></div>'}).join('')+'<div class="ous-n">ARES training log is not linked yet, so this is trading performance only.</div>'}},
+ datahub:function(){var L=window.LIVE,h=H();var r=h.rows.map(function(x){var m=(L.M||{})[x.k]||{},s=(m.status||[])[0]||'wait',tx=(m.status||[])[1]||'';return row('desk?desk='+x.k,'<span class="ous-dot '+(x.ok?'ok':'wait')+'"></span>'+esc(x.name),esc(tx||(x.ok?'Reporting':'Waiting for feed')),x.ok?'live':'waiting',x.ok?'up':'fl')}).join('');
+  return {t:'Data Hub',s:h.ok+' of '+h.n+' desk feeds reporting',h:r+row('','<span class="ous-dot off"></span>Finances','Private, read-only. Read by JARVIS on the box only.','','')+row('','<span class="ous-dot off"></span>Calendar · Health · Business','Not connected','','')}},
+ security:function(){return {t:'Security',s:'What is protecting this dashboard',h:row('','<span class="ous-dot ok"></span>Paper trading only','No real-money orders can be placed from this dashboard.')+row('','<span class="ous-dot ok"></span>Private link','This page only loads from your private token link.')+row('','<span class="ous-dot ok"></span>Finances stay private','Read-only. Balances are never shown here or spoken.')+row('','<span class="ous-dot ok"></span>No personal details','No contact info, IDs or full account numbers appear on this page.')}},
+ calendar:function(){return {t:'Calendar',s:'MARCUS · schedule & discipline',h:'<div class="ous-n">No calendar is connected yet, so there is nothing to show. Once one is linked, today\u2019s schedule appears here and MARCUS can keep you on plan.</div>'}},
+ business:function(){return {t:'Business',s:'MIDAS · business & opportunities',h:'<div class="ous-n">No business feed is connected yet. MIDAS will show leads and revenue here once a source is linked.</div>'}},
+ health:function(){return {t:'Health',s:'Recovery & sleep',h:'<div class="ous-n">No biometrics are linked, so I won\u2019t show numbers I don\u2019t have. Connect a source and sleep and recovery appear here.</div>'}},
+ alerts:function(){var h=H(),r='',w=h.rows.filter(function(x){return !x.ok}),best=h.rows.slice().sort(function(a,b){return b.pl-a.pl})[0],worst=h.rows.slice().sort(function(a,b){return a.pl-b.pl})[0];
+  w.forEach(function(x){r+=row('desk?desk='+x.k,'<span class="ous-dot wait"></span>'+esc(x.name)+' not reporting','Its feed has no fresh data yet','open','fl')});
+  if(best&&best.pl>=.005)r+=row('desk?desk='+best.k,'<span class="ous-dot ok"></span>'+esc(best.name)+' is up','Best desk today',s$(best.pl),'up');
+  if(worst&&worst.pl<=-.005)r+=row('desk?desk='+worst.k,'<span class="ous-dot wait"></span>'+esc(worst.name)+' is down','Biggest drag today',s$(worst.pl),'dn');
+  if(!r)r='<div class="ous-n">All desks are reporting and nothing needs attention.</div>';
+  return {t:'Alerts',s:'From the live desk feeds',h:r}},
+ archive:function(){return {t:'Archive',s:'History and earlier views',h:row('v2','Classic dashboard','The earlier layout with full history charts','open','fl')+row('desk?desk=t','Tournament','1,000-strategy race, 30 days','open','fl')+row('desk?desk=f','Finances','Read-only','open','fl')+row('./?intro=1','Replay intro','Watch the opening again','play','fl')}},
+ settings:function(){return {t:'Settings',s:'Saved on this device',h:'<div class="ous-t"><div><b>JARVIS voice replies</b><small>Spoken answers. Off keeps the text only.</small></div><button class="ous-sw" type="button" role="switch" aria-checked="'+!!prefs.voice+'" aria-label="Voice replies" data-pref="voice"></button></div>'+
+  '<div class="ous-t"><div><b>Background motion</b><small>Off pauses the background video to save battery.</small></div><button class="ous-sw" type="button" role="switch" aria-checked="'+!!prefs.motion+'" aria-label="Background motion" data-pref="motion"></button></div>'+row('./?intro=1','Replay intro','Reload with the opening sequence','','')+row('v2','Classic dashboard','Switch to the earlier layout','','')}}
+};
+U.sheet=function(name,arg){var f=SHEETS[name];if(!f)return false;var s=f(arg);U.open(s.t,s.s,s.h,{name:name,focus:s.f});return true};
+U.names=Object.keys(SHEETS);
+/* keyboard: Enter / Space on a role=button row */
+D.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.classList.contains('ous-r')){e.preventDefault();e.target.click()}});
+function ready(f){if(D.readyState!=='loading')f();else D.addEventListener('DOMContentLoaded',f)}
+ready(applyPrefs);
+})();
 
 ;
 window.OL_START=function(){
@@ -260,7 +361,7 @@ var CFG=window.VCFG,Wd=0,Hd=0;
 window.STAGE_RECT=null;function size(){var r=st.getBoundingClientRect();window.STAGE_RECT={left:r.left,top:r.top,width:r.width,height:r.height};Wd=r.width;Hd=r.height;if(CFG.noFx){fx.width=fx.height=1;fx.style.width=fx.style.height='1px';if(wave){var w0=wave.getBoundingClientRect();wave.width=w0.width*DPR;wave.height=w0.height*DPR}window.dispatchEvent(new Event('olsize'));return}fx.width=(Wd+2*MG)*DPR;fx.height=(Hd+2*MG)*DPR;fx.style.width=(Wd+2*MG)+'px';fx.style.height=(Hd+2*MG)+'px';if(wave){var w=wave.getBoundingClientRect();wave.width=w.width*DPR;wave.height=w.height*DPR}}
 var MOBI=mobile();addEventListener('resize',function(){MOBI=mobile();size()});addEventListener('scroll',function(){var r=st.getBoundingClientRect();window.STAGE_RECT={left:r.left,top:r.top,width:r.width,height:r.height}},{passive:true});
 var allIn=false;function panelIn(T){if(allIn)return;var done=true;ins.forEach(function(el,i){var d=parseFloat(el.dataset.d||0),p=ease((T-(CFG.pin+d*2.2))/.8);if(p<1)done=false;var key=p.toFixed(3);if(cache[i]===key)return;cache[i]=key;el.style.opacity=p;el.style.transform=p>=1?'':'translate3d(0,'+((1-p)*14).toFixed(2)+'px,0)'});if(done&&seekT==null)allIn=true}
-function drawWave(T){if(!wg)return;var w=wave.width,h=wave.height;wg.setTransform(1,0,0,1,0,0);wg.clearRect(0,0,w,h);var amp=listening?.9:.18+.1*Math.sin(T*1.7);for(var L=0;L<4;L++){wg.beginPath();for(var x=0;x<=w;x+=3){var u=x/w,env=Math.pow(Math.sin(Math.PI*u),1.6);var y=h/2+Math.sin(u*(9+L*3)+T*(2.2+L*.7)+L)*env*h*.4*amp*(1-L*.18)+Math.sin(u*23-T*3+L)*env*h*.06*amp;x?wg.lineTo(x,y):wg.moveTo(x,y)}wg.strokeStyle='rgba(255,'+(222-L*10)+','+(170-L*14)+','+(L?.28:.9)+')';wg.lineWidth=(L?1:1.8)*DPR;wg.stroke()}}
+var _wl=0;function drawWave(T){if(!wg)return;var nw=performance.now();if(!listening&&nw-_wl<70)return;_wl=nw;var w=wave.width,h=wave.height;wg.setTransform(1,0,0,1,0,0);wg.clearRect(0,0,w,h);var amp=listening?.9:.18+.1*Math.sin(T*1.7);for(var L=0;L<4;L++){wg.beginPath();for(var x=0;x<=w;x+=3){var u=x/w,env=Math.pow(Math.sin(Math.PI*u),1.6);var y=h/2+Math.sin(u*(9+L*3)+T*(2.2+L*.7)+L)*env*h*.4*amp*(1-L*.18)+Math.sin(u*23-T*3+L)*env*h*.06*amp;x?wg.lineTo(x,y):wg.moveTo(x,y)}wg.strokeStyle='rgba(255,'+(222-L*10)+','+(170-L*14)+','+(L?.28:.9)+')';wg.lineWidth=(L?1:1.8)*DPR;wg.stroke()}}
 var bgEl=document.getElementById('bg');
 function frame(T){
  
@@ -287,11 +388,43 @@ window.OL_REFRESH=function(){var J=window.JVS;if(!J)return;S=J;M=S.M;rows=ORDER.
  swap('#eq',P.eq());swap('#desks',P.desks(7));swap('#goal',P.goal());window.OL_REFRESH_V&&window.OL_REFRESH_V(P,rows,{tpl:tpl,teq:teq,fmt:fmt,pl:pl,T0:T0,ndesk:ndesk,GREET:GREET});bindNav()};
 function bindNav(){[].forEach.call(document.querySelectorAll('#desks .r'),function(el,i){var r=rows[i];if(!r||el._nav)return;el._nav=1;el.style.cursor='pointer';el.addEventListener('click',function(){location.href='desk?desk='+r.k})});}
 bindNav();
-var sideL=document.querySelectorAll('#side a');if(sideL[1]){sideL[1].style.cursor='pointer';sideL[1].addEventListener('click',function(){location.href='desk?desk=p'})}
-var tabL=document.querySelectorAll('#tabs a');if(tabL[1]){tabL[1].style.cursor='pointer';tabL[1].addEventListener('click',function(){location.href='desk?desk=p'})}
-var tm=document.querySelectorAll('#tabm a');if(tm[1])tm[1].addEventListener('click',function(){location.href='desk?desk=p'});
 setInterval(function(){var c=document.querySelector('#clock b'),d=new Date();if(c)c.textContent=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})},15000);
 };
+
+;
+/* OLYMPUS home router: every tab, side item, card, tool and agent does something real (desk page, sheet, or JARVIS). One delegated listener, so it never depends on when the panels were built. */
+(function(){
+var D=document,UI=window.OLUI;if(!UI)return;
+function go(u){location.href=u}
+function sheet(n,a){UI.sheet(n,a);mark(n)}
+var NAME={home:'home',desks:'desks',trading:'desks',intelligence:'go:desk?desk=t',agents:'agents',goals:'goals',archive:'archive',performance:'performance',business:'business',health:'health','data hub':'datahub',security:'security'};
+function mark(n){var map={home:'home',desks:'desks',agents:'agents',goals:'goals',archive:'archive',performance:'performance',business:'business',health:'health',datahub:'data hub',security:'security'};var k=map[n]||'home';
+ [].forEach.call(D.querySelectorAll('#tabs a,#tabm a,#side a'),function(a){var t=(a.textContent||'').trim().toLowerCase(),on=t===k||(k==='desks'&&t==='trading');a.classList.toggle('on',on)})}
+function route(name,arg){var t=NAME[name];if(!t)return false;if(t==='home'){UI.close();var u=D.getElementById('ui');if(u)u.scrollTop=0;scrollTo(0,0);mark('home');return true}
+ if(t.indexOf('go:')===0){go(t.slice(3));return true}sheet(t,arg);return true}
+var origClose=UI.close;UI.close=function(){origClose();mark('home')};
+function topDesk(){try{var r=LIVE.home().rows.slice().sort(function(a,b){return b.pl-a.pl})[0];return r&&r.pl>=.005?r.k:null}catch(e){return null}}
+D.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('.ous,#jvtp,#jvtalk,#skip'))return;var a;
+ if(a=t.closest('#tabs a,#tabm a,#side a')){var n=(a.textContent||'').trim().toLowerCase();if(route(n)){e.preventDefault()}return}
+ if(t.closest('#brand')){route('home');return}
+ if(a=t.closest('#tools .ic')){sheet(a.classList.contains('gear')?'settings':'alerts');return}
+ if(a=t.closest('#alist .ao,#alistm .ao')){var nm=((a.querySelector('b')||{}).textContent||'').replace(/\W/g,'');sheet('agents',nm);return}
+ if(t.closest('#tcard')){go('desk?desk=t');return}
+ if(t.closest('#goal')){sheet('goals');return}
+ if(t.closest('#topd')){var k=topDesk();if(k)go('desk?desk='+k);else sheet('desks');return}
+ if(t.closest('#hcard')){sheet('health');return}
+ if(a=t.closest('#today .srow')){var l=((a.querySelector('.l')||{}).textContent||'').toLowerCase();if(l.indexOf('calendar')>=0)sheet('calendar');else if(l.indexOf('desks')>=0)sheet('datahub');else if(l.indexOf('tournament')>=0)go('desk?desk=t');else if(l.indexOf('finance')>=0)go('desk?desk=f');return}
+ if(t.closest('#today')){sheet('datahub');return}
+ if(t.closest('#eq')){sheet('desks');return}
+ if(t.closest('#gcard')){if(window.JV_TALK&&JV_TALK.type)JV_TALK.type();return}
+},false);
+D.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[data-nav]')){e.preventDefault();e.target.click()}});
+function decorate(){['#tabs a','#tabm a','#side a','#tools .ic','#tools .ask','#alist .ao','#alistm .ao','#tcard','#goal','#topd','#hcard','#eq','#gcard','#brand','#today .srow'].forEach(function(s){[].forEach.call(D.querySelectorAll(s),function(el){if(el._dn)return;el._dn=1;el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('data-nav','');
+  if(s==='#tools .ic'&&!el.getAttribute('aria-label'))el.setAttribute('aria-label',el.classList.contains('gear')?'Settings':'Alerts')})})}
+var S=window.OL_START;if(S)window.OL_START=function(){S.apply(this,arguments);decorate()};
+var R=window.OL_REFRESH;setInterval(decorate,4000);
+window.OL_NAV={route:route,sheet:sheet};
+})();
 
 ;
 /* OLYMPUS home cinematic background (variant B, pre-rendered in Blender): poster at once, intro (ends exactly on loop frame 0) -> seamless loop.
@@ -325,6 +458,7 @@ C.start=function(){if(started||C.failed)return;started=true;
 var lastT=-1,stuck=0;setInterval(function(){if(!started||!C.on||C.failed||document.hidden)return;var v=(I&&!I._done)?I:L;if(v.paused&&!v.ended){stuck=0;return}
  if(Math.abs(v.currentTime-lastT)<0.01){stuck+=0.5;if(v===I&&stuck>=3){stuck=0;toLoop()}else if(v===L&&stuck>=8){C.on=false;fallback()}}else stuck=0;lastT=v.currentTime},500);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&C.on){var v=(I&&!I._done)?I:L;if(v.paused)play(v)}});
+C.setMotion=function(on){[I,L].forEach(function(v){if(!v||!v.parentNode)return;try{if(on){if(started&&C.on)(v===L&&I&&!I._done?0:v.play())}else v.pause()}catch(e){}})};
 var S=window.OL_START;if(S)window.OL_START=function(){S.apply(this,arguments);C.start()};
 })();
 

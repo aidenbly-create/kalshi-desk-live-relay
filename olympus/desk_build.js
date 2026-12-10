@@ -16,9 +16,9 @@ a.nv{text-decoration:none;cursor:pointer}a.nv:hover{color:var(--ink)}
 </style></head>`);
  h=h.replace(/<div id="film"><\/div><div class="credit">[^<]*<\/div>[\s\S]*<\/body><\/html>\s*$/,
   `<div id="film"></div><div class="credit">${credit.replace(' · Head scan: Infinite-Realities (CC BY 3.0)','')}</div>
-<script src="oly/lib/three.min.js"></script><script src="oly/deskscene.js?v=${V}"></script><script src="oly/live.js?v=${V}"></script><script src="oly/desk.js?v=${V}"></script><script src="oly/talk.js?v=${V}"></script></body></html>`);
+<script src="oly/lib/three.min.js"></script><script src="oly/deskscene.js?v=${V}"></script><script src="oly/live.js?v=${V}"></script><script src="oly/ui.js?v=${V}"></script><script src="oly/desk.js?v=${V}"></script><script src="oly/desknav.js?v=${V}"></script><script src="oly/talk.js?v=${V}"></script></body></html>`);
  if(!h.includes('oly/desk.js'))throw new Error('script block not replaced');
  fs.writeFileSync(path.join(OUT,'desk.html'),h);
- fs.writeFileSync(path.join(OUT,'desk.js'),R('desk.js'));fs.writeFileSync(path.join(OUT,'deskscene.js'),R('deskscene.js'));
+ fs.writeFileSync(path.join(OUT,'desk.js'),R('desk.js'));fs.writeFileSync(path.join(OUT,'ui.js'),R('ui.js'));fs.writeFileSync(path.join(OUT,'desknav.js'),R('desknav.js'));fs.writeFileSync(path.join(OUT,'deskscene.js'),R('deskscene.js'));
  console.log('desk.html',(h.length/1e3).toFixed(1)+'KB');
 };
