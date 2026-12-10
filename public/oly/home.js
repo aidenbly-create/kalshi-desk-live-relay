@@ -210,7 +210,7 @@ function save(){try{localStorage.setItem(PK,JSON.stringify(prefs))}catch(e){}}
 function applyPrefs(){window.JV=window.JV||{};JV.mute=!prefs.voice;D.documentElement.classList.toggle('ol-lite',!prefs.motion);
  try{if(window.CINE&&CINE.setMotion)CINE.setMotion(prefs.motion)}catch(e){}}
 U.applyPrefs=applyPrefs;
-var css='html{-webkit-tap-highlight-color:rgba(255,221,160,.12);touch-action:manipulation}'+
+var css='.sat,.jpill{pointer-events:auto!important}html{-webkit-tap-highlight-color:rgba(255,221,160,.12);touch-action:manipulation}'+
 '#tabs a,#tabm a,#side a,#tools .ask,#tools .ic,#alist .ao,#alistm .ao,#tcard,#goal,#topd,#hcard,#eq,#gcard,#brand,#today .srow,#jbar,#mic,#desks .r,#tabs.dtabs a,.tabs a,.sat,.nv,.jpill,.sys,.pill.hm,.prof,.jv,.ous-r,.ous-b,.ous-x{cursor:pointer;-webkit-user-select:none;user-select:none}'+
 '#tabs a:active,#tabm a:active,#side a:active,#tools .ic:active,#tools .ask:active,.tabs a:active,.nv:active,.sat:active,.ous-b:active,.ous-x:active{transform:scale(.96);filter:brightness(1.35);transition:none}'+
 '#alist .ao:active,#alistm .ao:active,#tcard:active,#goal:active,#topd:active,#hcard:active,#eq:active,#gcard:active,#desks .r:active,#today .srow:active,.ous-r:active,.cd:active,.jv:active,.sys:active,.cd[data-sheet]:active,.kv[data-go]:active{background-color:rgba(255,221,160,.1);transition:none}'+
@@ -279,7 +279,7 @@ var SHEETS={
   if(best&&best.pl>=.005)r+=row('desk?desk='+best.k,'<span class="ous-dot ok"></span>'+esc(best.name)+' is up','Best desk today',s$(best.pl),'up');
   if(worst&&worst.pl<=-.005)r+=row('desk?desk='+worst.k,'<span class="ous-dot wait"></span>'+esc(worst.name)+' is down','Biggest drag today',s$(worst.pl),'dn');
   if(!r)r='<div class="ous-n">All desks are reporting and nothing needs attention.</div>';
-  return {t:'Alerts',s:'From the live desk feeds',h:r}},
+  return {t:'Alerts',s:'From the live desk feeds',h:r+'<div class="ous-r" role="button" tabindex="0" data-sheet="settings"><div><b>Settings</b><small>Voice replies, background motion</small></div><div class="v fl">›</div></div>'}},
  archive:function(){return {t:'Archive',s:'History and earlier views',h:row('v2','Classic dashboard','The earlier layout with full history charts','open','fl')+row('desk?desk=t','Tournament','1,000-strategy race, 30 days','open','fl')+row('desk?desk=f','Finances','Read-only','open','fl')+row('./?intro=1','Replay intro','Watch the opening again','play','fl')}},
  settings:function(){return {t:'Settings',s:'Saved on this device',h:'<div class="ous-t"><div><b>JARVIS voice replies</b><small>Spoken answers. Off keeps the text only.</small></div><button class="ous-sw" type="button" role="switch" aria-checked="'+!!prefs.voice+'" aria-label="Voice replies" data-pref="voice"></button></div>'+
   '<div class="ous-t"><div><b>Background motion</b><small>Off pauses the background video to save battery.</small></div><button class="ous-sw" type="button" role="switch" aria-checked="'+!!prefs.motion+'" aria-label="Background motion" data-pref="motion"></button></div>'+row('./?intro=1','Replay intro','Reload with the opening sequence','','')+row('v2','Classic dashboard','Switch to the earlier layout','','')}}
