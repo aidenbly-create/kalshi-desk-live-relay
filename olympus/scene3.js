@@ -5,11 +5,11 @@
 var TAU=Math.PI*2,Q=new URLSearchParams(location.search),MOB0=innerWidth<=760,HI=!MOB0,REC=Q.has('rec');
 var cv=document.getElementById('gl3');
 var R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:REC});
-var PR0=Math.min(devicePixelRatio||1,MOB0?1.5:2),PR=PR0,PRMIN=MOB0?.85:1;R.setPixelRatio(PR);R.toneMapping=THREE.NoToneMapping;R.outputEncoding=THREE.LinearEncoding;R.setClearColor(0,1);
+var PR0=Math.min(devicePixelRatio||1,MOB0?2.5:2),PR=PR0,PRMIN=Math.min(PR0,MOB0?1.75:1.25);   /* never render a phone below 1.75x CSS: smoothness comes from lighter effects, not fewer pixels */R.setPixelRatio(PR);R.toneMapping=THREE.NoToneMapping;R.outputEncoding=THREE.LinearEncoding;R.setClearColor(0,1);
 R.physicallyCorrectLights=true;
 var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(MOB0?40:30,1,.01,800);
 var LM=new THREE.LoadingManager(function(){SC3.ready=true;(SC3.onReady||[]).forEach(function(f){try{f()}catch(e){}})}),TL=new THREE.TextureLoader(LM);
-function tex(n,srgb){var t=TL.load((window.OLY_TEX||'t/')+n);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+function tex(n,srgb){var t=TL.load((window.OLY_TEX||'t/')+n);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(16,R.capabilities.getMaxAnisotropy());return t}
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* ---------- environment for PBR reflections: dark room, warm soft panels, bright window band ---------- */
 (function(){var es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({color:0x050403,side:THREE.BackSide})));
@@ -18,7 +18,7 @@ function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15
  for(var i=0;i<5;i++){var r=new THREE.Mesh(new THREE.TorusGeometry(4+i*3,.08,6,64),new THREE.MeshBasicMaterial({color:new THREE.Color(0xffc870).multiplyScalar(3)}));r.rotation.x=Math.PI/2;r.position.y=-1;es.add(r)}
  var pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(es,.02).texture;})();
 /* ---------- sky + background bodies seen through the window ---------- */
-var sky=new THREE.Mesh(new THREE.SphereGeometry(500,64,32),new THREE.MeshBasicMaterial({map:tex(HI?'sky_4k.webp':'sky_2k.webp',true),side:THREE.BackSide,color:new THREE.Color(.16,.15,.135),depthWrite:false}));sky.rotation.set(.4,2.6,.2);scene.add(sky);
+var sky=new THREE.Mesh(new THREE.SphereGeometry(500,64,32),new THREE.MeshBasicMaterial({map:tex('sky_4k.webp',true),side:THREE.BackSide,color:new THREE.Color(.16,.15,.135),depthWrite:false}));sky.rotation.set(.4,2.6,.2);scene.add(sky);
 (function(){var r=rng(7),n=HI?2400:1200,p=new Float32Array(n*3),c=new Float32Array(n*3);for(var i=0;i<n;i++){var u=r()*.9+.05,ph=r()*TAU,q=Math.sqrt(1-u*u);p[i*3]=Math.cos(ph)*q*480;p[i*3+1]=u*480;p[i*3+2]=Math.sin(ph)*q*480;var b=(.15+.85*Math.pow(r(),7))*1.6,w=r()<.7?[1,.96,.9]:[1,.85,.66];c[i*3]=w[0]*b;c[i*3+1]=w[1]*b;c[i*3+2]=w[2]*b}
  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:1.1*Math.min(devicePixelRatio||1,2),sizeAttenuation:false,vertexColors:true,depthWrite:false})))})();
 var dome=new THREE.Mesh(new THREE.SphereGeometry(300,48,16,0,Math.PI*2,Math.PI/2+.004,Math.PI/2),new THREE.MeshBasicMaterial({color:0x000000,side:THREE.BackSide}));scene.add(dome);
@@ -32,7 +32,7 @@ var sat=new THREE.Group();(function(){var s=new THREE.Mesh(new THREE.SphereGeome
 sat.position.set(MOB0?-5:11,MOB0?4.4:5.6,-100);sat.scale.setScalar(MOB0?.42:.8);scene.add(sat);
 var satLight=new THREE.DirectionalLight(0xfff0dc,2.4);satLight.position.set(80,30,-40);satLight.target=sat;scene.add(satLight);
 /* gold-graded Earth (NASA night lights) — used for the hero globe and the far Earth limb */
-function earthMat(o){return new THREE.ShaderMaterial({uniforms:{night:{value:tex(HI||o.hi?'earth_night_4k.webp':'earth_night_2k.webp')},brc:{value:tex('earth_brc_2k.webp')},day:{value:tex(HI?'earth_day_4k.webp':'earth_day_2k.webp')},
+function earthMat(o){return new THREE.ShaderMaterial({uniforms:{night:{value:tex('earth_night_4k.webp')},brc:{value:tex('earth_brc_2k.webp')},day:{value:tex('earth_day_4k.webp')},
   L:{value:new THREE.Vector3(-.6,.5,.6).normalize()},k:{value:o.k||1},rim:{value:o.rim||0},land:{value:o.land||0},glow:{value:o.glow||0},op:{value:1}},transparent:!!o.tr,
  vertexShader:'varying vec2 vUv;varying vec3 vN;varying vec3 vP;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
  fragmentShader:'uniform sampler2D night,brc,day;uniform vec3 L;uniform float k,rim,land,glow,op;varying vec2 vUv;varying vec3 vN;varying vec3 vP;\nvoid main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vP);vec3 nt=pow(texture2D(night,vUv).rgb,vec3(2.2));float lum=dot(nt,vec3(.4,.45,.15));vec4 b=texture2D(brc,vUv);float ocean=1.-b.g;\nvec3 d=pow(texture2D(day,vUv).rgb,vec3(2.2));float dl=dot(d,vec3(.3,.55,.15));float lam=max(dot(n,L),0.)*.8+.2;\nvec3 col=vec3(1.,.66,.30)*pow(max(lum-.004,0.),1.1)*9.*k;\ncol+=vec3(.55,.38,.2)*dl*(1.-ocean)*lam*land;col+=vec3(.20,.14,.08)*ocean*lam*land*.12;col+=vec3(1.,.62,.26)*(1.-ocean)*glow*.16*(.55+.45*lam)*(.4+.6*smoothstep(.0,.25,dl));col*=1.;\nfloat sp=pow(max(dot(reflect(-L,n),v),0.),40.)*ocean*land*.6;col+=vec3(1.,.85,.6)*sp;\nfloat fr=pow(1.-max(dot(n,v),0.),2.6);col+=vec3(1.,.72,.38)*fr*rim;\ngl_FragColor=vec4(col,op);}'})}
@@ -80,8 +80,9 @@ var orbits=[];[[1.12,.42,.0,.21],[1.34,-.30,1.4,.14],[1.6,.16,2.4,.10]].forEach(
 /* mirror copies (reflection under the floor) */
 var mPed=ped.clone(),mGlobe=globe.clone(),mBeam=beam.clone();mGlobe.material=globe.material;[mPed,mGlobe,mBeam].forEach(function(o){mirror.add(o)});mirror.position.y=0;
 /* ---------- post: bloom + film grade ---------- */
-var comp=new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(scene,cam));
-var bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),.42,.55,.92);if(HI)comp.addPass(bloom);
+var msRT=null;try{if(R.capabilities.isWebGL2&&Q.get('ms')!=='0'){msRT=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,encoding:THREE.LinearEncoding});msRT.samples=4}}catch(e){msRT=null}   /* MSAA for the scene pass: the composer's targets are not covered by the canvas antialias flag */
+var comp=msRT?new THREE.EffectComposer(R,msRT):new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(scene,cam));
+var bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),.42,.55,.92);if(HI&&!msRT)comp.addPass(bloom)   /* the approved look has no visible bloom; with the MSAA scene target it would add a halo, so it is skipped (also saves a GPU pass) */;
 var grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0},ex:{value:1.0},vig:{value:.42},res:{value:new THREE.Vector2(1,1)}},
  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform sampler2D tDiffuse;uniform float t,ex,vig;uniform vec2 res;varying vec2 vUv;\nvec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}\nfloat h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nvoid main(){vec3 c=texture2D(tDiffuse,vUv).rgb*ex;c=aces(c);\nfloat l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.92);c*=mix(vec3(1.03,1.,.93),vec3(1.,.99,.97),l);c.b=min(c.b,c.g*1.02);\nvec2 q=vUv-.5;q.x*=res.x/res.y;c*=1.-vig*smoothstep(.35,1.05,length(q));\nc=pow(c,vec3(1./2.2));c+=(h(vUv*res+t*60.)-.5)*.022;gl_FragColor=vec4(c,1.);}'});
