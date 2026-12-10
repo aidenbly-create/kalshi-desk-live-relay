@@ -41,7 +41,7 @@ function playClip(b64){var tok=playTok;if(!b64||!JV.ctx||JV.mute)return Promise.
 function enqueue(b64){var tok=playTok,pr=(b64&&JV.ctx&&!JV.mute)?decode(b64).catch(function(){return null}):Promise.resolve(null);chain=chain.then(function(){return pr}).then(function(b){return playBuf(b,tok)})}
 /* instant acknowledgement: a handful of short Wyman clips are fetched once and decoded, one is played the moment a question is sent */
 var ACKB=[],ackLoaded=false,lastAck=-1;
-function loadAcks(){if(ackLoaded||!JV.ctx)return;ackLoaded=true;fetch('acks',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.lines)return;j.lines.forEach(function(l){decode(l.mp3).then(function(b){ACKB.push(b)}).catch(function(){})})}).catch(function(){ackLoaded=false})}
+function loadAcks(){if(ackLoaded||!JV.ctx)return;ackLoaded=true;fetch('acks',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.lines||!j.lines.length){ackLoaded=false;return}j.lines.forEach(function(l){decode(l.mp3).then(function(b){ACKB.push(b)}).catch(function(){})})}).catch(function(){ackLoaded=false})}
 function ack(){if(!ACKB.length||!JV.ctx||JV.mute)return;var i=Math.floor(Math.random()*ACKB.length);if(ACKB.length>1&&i===lastAck)i=(i+1)%ACKB.length;lastAck=i;var tok=playTok,b=ACKB[i];chain=chain.then(function(){return playBuf(b,tok)})}
 function setOn(v){btn.classList.toggle('on',v);[].forEach.call(document.querySelectorAll('[data-talk]'),function(b){b.classList.toggle('on',v)});try{window.onJVState&&window.onJVState(v?'listen':busy?'busy':'idle')}catch(e){}}
 function fail(msg,hintText,showType){busy=false;duck(false);show(null,msg);setHint(hintText||'');if(showType)typed(true);hideLater(hintText||showType?14000:6000)}
@@ -115,17 +115,19 @@ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='pla
  if(!unlocked){unlocked=true;try{var a=new Audio(SIL);a.setAttribute('playsinline','');a.volume=0;var p=a.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}}
 ['pointerdown','touchend','click','keydown'].forEach(function(ev){document.addEventListener(ev,function h(){unlock();if(unlocked&&JV.ctx&&JV.ctx.state==='running')document.removeEventListener(ev,h,true)},true)});
 function audioOk(){up();return !!(JV.ctx&&JV.ctx.state==='running')}
-var pressed=false,lastPT='';
+var pressed=false,lastPT='',touchAt=0;
 /* controls are found at event time (the home builds its mic / Ask buttons after this script loads, so binding by querySelectorAll at load missed them) */
 function ctl(e){var t=e.target;return t&&t.closest?t.closest('[data-talk],#jvtalk'):null}
 function up(){try{if(JV.ctx&&JV.ctx.state!=='running')JV.ctx.resume()}catch(e){}}
 document.addEventListener('pointerdown',function(e){var b=ctl(e);if(!b||e.button>0)return;e.stopPropagation();unlock();lastPT=e.pointerType||'';b.classList.add('jv-press');
  if(lastPT==='touch')return;   /* iOS Safari grants mic / speech permission only inside click (touchend), not touchstart: touch taps start on click below */
  e.preventDefault();pressed=true;downAt=Date.now();press()},true);
-document.addEventListener('pointerup',function(e){var b=ctl(e);[].forEach.call(document.querySelectorAll('.jv-press'),function(x){x.classList.remove('jv-press')});if(!b)return;e.stopPropagation();up();if(!pressed)return;pressed=false;if(Date.now()-downAt>700&&listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(x){}}}},true);
+document.addEventListener('pointerup',function(e){var b=ctl(e);[].forEach.call(document.querySelectorAll('.jv-press'),function(x){x.classList.remove('jv-press')});if(!b)return;e.stopPropagation();up();if(e.pointerType==='touch'&&lastPT==='touch'){lastPT='';touchAt=Date.now();unlock();press();return}if(!pressed)return;pressed=false;if(Date.now()-downAt>700&&listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(x){}}}},true);
 document.addEventListener('pointercancel',function(){pressed=false},true);
 document.addEventListener('click',function(e){var b=ctl(e);if(!b){var ty=e.target&&e.target.closest&&e.target.closest('[data-type]');if(ty){e.stopPropagation();unlock();show('','',false);typed(true)}return}
- e.stopPropagation();up();if(e.detail===0||lastPT==='touch'){lastPT='';unlock();press()}},true);
+ e.stopPropagation();up();if(Date.now()-touchAt<900)return;if(e.detail===0||lastPT==='touch'){lastPT='';unlock();press()}},true);
+function deco(){[].forEach.call(document.querySelectorAll('[data-talk],[data-type]'),function(el){if(el._jd)return;el._jd=1;if(el.tagName!=='BUTTON'){el.setAttribute('role','button');if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0')}if(!el.getAttribute('aria-label')&&!(el.textContent||'').trim())el.setAttribute('aria-label',el.hasAttribute('data-type')?'Type to JARVIS':'Talk to JARVIS')})}
+deco();setInterval(deco,1500);
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[data-talk],[data-type]')&&e.target.tagName!=='BUTTON'){e.preventDefault();e.target.click()}});
 $('jvtf').addEventListener('submit',function(e){e.preventDefault();if(JV.audioInit)JV.audioInit();if(listening()){if(mode==='rec')stopRec(false);else try{rec.abort()}catch(x){}}sendJSON(inp.value)});
 $('jvtt').addEventListener('click',function(){typed(!pan.classList.contains('typed'))});
