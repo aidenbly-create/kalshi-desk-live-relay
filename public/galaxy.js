@@ -272,6 +272,7 @@ function buildPlanet(n,index){
  addCore(n,g,radius*2.1,.16,acc);
  addSelRing(n,g,radius*1.7);
  n.tourDist=radius*5.6+16;n.openDist=radius*3.3+8;n.labelLift=radius+6;n.head=0;n.pickPad=10;n.spinRate=.05;
+ n.extent=type==='ring'?radius*2.15:radius;
 }
 function buildMarkers(){
  const keys=ORDER.concat(['overview']);
@@ -318,38 +319,99 @@ function fitDistance(radius){
  const edge=Math.max(radius/Math.tan(v/2),radius/Math.tan(h/2));
  return edge*1.08;
 }
-function sizeDistance(){
+function sizeDistance(px){
  let minR=12;
  for(const n of NODES) if(n.radius) minR=Math.min(minR,n.radius);
  const v=THREE.MathUtils.degToRad(camera.fov);
- return (minR*Math.max(1,H))/(18*Math.tan(v/2));
+ return (minR*Math.max(1,H))/(px*Math.tan(v/2));
 }
-function applyDiskScale(){
+const fitCam=new THREE.PerspectiveCamera(50,1,.15,24000);
+function diskFits(scale,dist,dir){
+ fitCam.fov=camera.fov;fitCam.aspect=camera.aspect;fitCam.updateProjectionMatrix();
+ fitCam.position.copy(dir).multiplyScalar(dist);fitCam.lookAt(0,0,0);fitCam.updateMatrixWorld();
+ const tanV=Math.tan(THREE.MathUtils.degToRad(fitCam.fov)/2),m=12;
+ for(let a=0;a<24;a++){const yaw=a/24*Math.PI*2,c=Math.cos(yaw),si=Math.sin(yaw);
+  for(const n of NODES){if(!n.canon)continue;
+   const x=n.canon.x*scale,y=n.canon.y,z=n.canon.z*scale;
+   _v.set(x*c-z*si,y,x*si+z*c);_v.project(fitCam);
+   if(_v.z>1)return false;
+   const px=(_v.x+1)*.5*W,py=(1-_v.y)*.5*H;
+   const d=Math.max(1,fitCam.position.distanceTo(_v));
+   const ext=n.extent||n.radius||16;
+   const rpx=(ext/d)/tanV*(H/2);
+   if(px-rpx<m||px+rpx>W-m||py-rpx<m||py+rpx>H-m)return false}}
+ return true}
+function layoutMetrics(sx,sz,dist,dir){
+ fitCam.fov=camera.fov;fitCam.aspect=camera.aspect;fitCam.updateProjectionMatrix();
+ fitCam.position.copy(dir).multiplyScalar(dist);fitCam.lookAt(0,0,0);fitCam.updateMatrixWorld();
+ const tanV=Math.tan(THREE.MathUtils.degToRad(fitCam.fov)/2);
+ let minPx=1e9,left=1e9,right=1e9,top=1e9,bot=-1e9;
+ for(const n of NODES){
+  if(!n.canon||!n.radius)continue;
+  _v.set(n.canon.x*sx,n.canon.y,n.canon.z*sz);
+  const d=Math.max(1,fitCam.position.distanceTo(_v));
+  const ext=n.extent||n.radius;
+  _v.project(fitCam);
+  if(_v.z>1){left=-1e6;continue}
+  const px=(_v.x+1)*.5*W,py=(1-_v.y)*.5*H;
+  const rpx=(ext/d)/tanV*(H/2);
+  const dia=(2*n.radius/d)/tanV*(H/2);
+  if(dia<minPx)minPx=dia;
+  left=Math.min(left,px-rpx);right=Math.min(right,W-(px+rpx));
+  if(n.canon.length()>40){if(py<top)top=py;if(py>bot)bot=py}}
+ return {minPx,left,right,top,bot}}
+function portraitFit(){
+ const dir=PORTRAIT_DIR;
+ let dist=sizeDistance(22),sx=.4,sz=1;
+ for(let pass=0;pass<6;pass++){
+  let best=null;
+  for(let i=0;i<=18;i++){
+   const z=.3+i*(2.4-.3)/18;
+   let lo=.06,hi=1.35,bs=.06;
+   for(let k=0;k<11;k++){
+    const mid=(lo+hi)/2,m=layoutMetrics(mid,z,dist,dir);
+    if(m.left>=12&&m.right>=12){bs=mid;lo=mid}else hi=mid}
+   const m=layoutMetrics(bs,z,dist,dir);
+   const vErr=Math.abs(m.top-.20*H)+Math.abs(m.bot-.80*H);
+   const clip=(m.top<.15*H?(.15*H-m.top)*5:0)+(m.bot>.85*H?(m.bot-.85*H)*5:0);
+   const size=m.minPx<18?(18-m.minPx)*36:0;
+   const edge=(m.left<12||m.right<12)?800:0;
+   const err=vErr+clip+size+edge;
+   if(!best||err<best.err)best={err,sx:bs,sz:z,m}}
+  sx=best.sx;sz=best.sz;
+  if(best.m.minPx>=18&&best.m.minPx<=26)break;
+  dist*=best.m.minPx/(best.m.minPx<18?20.5:23);
+  dist=Math.max(420,Math.min(4600,dist))}
+ return {sx,sz,dist}}
+function largestScale(dist,dir){
+ let lo=.12,hi=1.35,best=.12;
+ for(let i=0;i<12;i++){const mid=(lo+hi)/2;if(diskFits(mid,dist,dir)){best=mid;lo=mid}else hi=mid}
+ return best*.98}
+function applyDiskScale(sx,sz){
  if(LOOK!=='C')return;
- const narrow=narrowFrame();
- const s=narrow?{x:.34,y:1,z:.58}:{x:1,y:1,z:1};
  for(const n of NODES){
   if(!n.canon)n.canon=n.pos.clone();
-  n.pos.set(n.canon.x*s.x,n.canon.y*s.y,n.canon.z*s.z);
+  n.pos.set(n.canon.x*sx,n.canon.y,n.canon.z*(sz==null?sx:sz));
   if(n.group)n.group.position.copy(n.pos);
   const u=n.body&&n.body.material&&n.body.material.uniforms&&n.body.material.uniforms.uSun;
   if(u&&n.pos.lengthSq()>1)u.value.copy(n.pos).negate().normalize();
  }
- for(const line of ORBITS)line.scale.set(s.x,1,s.z);
+ for(const line of ORBITS)line.scale.set(sx,1,sz==null?sx:sz);
 }
 function fitHome(){
  if(LOOK!=='C'||!NODES.length)return;
- applyDiskScale();
+ for(const n of NODES) if(!n.canon)n.canon=n.pos.clone();
  const narrow=narrowFrame();
- const dist=narrow?sizeDistance():fitDistance(systemRadius());
+ let dist,dir;
+ if(narrow){const fit=portraitFit();dist=fit.dist;dir=PORTRAIT_DIR;applyDiskScale(fit.sx,fit.sz)}
+ else{dist=sizeDistance(20);dir=HOME_DIR;applyDiskScale(largestScale(dist,dir))}
  const aspect=camera.aspect;
  const changed=Math.abs(aspect-framedAspect)>.01;
  framedAspect=aspect;
- const dir=narrow?PORTRAIT_DIR:HOME_DIR;
  HOME.tgt.set(0,0,0);
  HOME.pos.copy(dir).multiplyScalar(dist);
  HOME.intro.copy(dir).multiplyScalar(dist*.14);
- ctl.maxDistance=Math.max(dist*2.2,2800);
+ ctl.maxDistance=Math.max(dist*2.4,2800);
  ctl.minDistance=26;
  const touring=root.classList.contains('tour')||!!fly||!!inDesk;
  if(!live||(changed&&!touring&&!busy)){
@@ -558,14 +620,28 @@ function bindDesk(){DESK.querySelectorAll('[data-a]').forEach(el=>el.onclick=e=>
 setInterval(()=>{if(JV.on&&inDesk&&!DESK.matches(':hover')){const y=DESK.scrollTop;DESK.innerHTML=deskHTML(inDesk);bindDesk();DESK.scrollTop=y}},5000);/* ---- labels ---- */
 
 const labelItems=[];
-const LABEL_OFF=[[0,-6],[.7,-10],[-.7,-10],[.95,26],[-.95,26],[0,48],[1.15,-18],[-1.15,-18],[0,-58],[.45,-54],[-.45,-54],[1.25,6],[-1.25,6],[0,78]];
+const LABEL_OFF=[[0,-6],[.7,-10],[-.7,-10],[.95,26],[-.95,26],[0,48],[1.15,-18],[-1.15,-18],[0,-58],[.45,-54],[-.45,-54],[1.25,6],[-1.25,6],[0,78],[0,-108],[0,128],[1.7,-8],[-1.7,-8],[1.55,56],[-1.55,56],[.35,118],[-.35,118],[0,-150],[1.9,24],[-1.9,24]];
 function ensureItems(){if(labelItems.length)return;for(const n of NODES)labelItems.push({n,x:0,y:0,ax:0,ay:0,vis:false,d:0})}
 function boxArea(a,b){const w=Math.min(a[2],b[2])-Math.max(a[0],b[0]),h=Math.min(a[3],b[3])-Math.max(a[1],b[1]);return w>0&&h>0?w*h:0}
-function tick(){ensureItems();const boxes=[];
- const gr=$('jvgr');if(gr&&gr.classList.contains('on')&&!root.classList.contains('tour')){const b=gr.getBoundingClientRect();if(b.width)boxes.push([b.left-6,b.top-4,b.right+6,b.bottom+4,1])}
+function pointInRect(x,y,r){return x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3]}
+function crossT(x0,y0,x1,y1,rect){
+ const L=rect[0],T=rect[1],R=rect[2],B=rect[3],dx=x1-x0,dy=y1-y0;let best=1;
+ const edge=(t,x,y,horiz)=>{if(!(t>0.002&&t<best))return;if(horiz){if(x>=L-0.5&&x<=R+0.5)best=t}else if(y>=T-0.5&&y<=B+0.5)best=t};
+ if(Math.abs(dy)>1e-4){edge((T-y0)/dy,x0+dx*(T-y0)/dy,T,1);edge((B-y0)/dy,x0+dx*(B-y0)/dy,B,1)}
+ if(Math.abs(dx)>1e-4){edge((L-x0)/dx,L,y0+dy*(L-x0)/dx,0);edge((R-x0)/dx,R,y0+dy*(R-x0)/dx,0)}
+ return best}
+function tourCloseNode(){
+ if(!TOUR.on||!TOUR.focus)return null;
+ const n=TOUR.focus;
+ return camera.position.distanceTo(n.pos)<(n.tourDist||90)*2.15?n:null}
+function tick(){ensureItems();
+ const fixed=[];
+ const gr=$('jvgr');if(gr&&gr.classList.contains('on')&&!root.classList.contains('tour')){const b=gr.getBoundingClientRect();if(b.width)fixed.push([b.left-6,b.top-4,b.right+6,b.bottom+4,1])}
+ const cap=$('jvcap');let capBox=null;
+ if(cap&&cap.classList.contains('on')){const b=cap.getBoundingClientRect();if(b.height>8&&+getComputedStyle(cap).opacity>0.15){capBox=[b.left-14,b.top-12,b.right+14,b.bottom+10];fixed.push(capBox.concat([1]))}}
  const hudTop=MOB?76:46,hudBot=MOB?112:70;
- boxes.push([-10,-10,W+10,hudTop,1]);
- boxes.push([-10,H-hudBot,W+10,H+10,1]);
+ fixed.push([-10,-10,W+10,hudTop,1]);
+ fixed.push([-10,H-hudBot,W+10,H+10,1]);
  const vF=camera.fov*Math.PI/180,tanV=Math.tan(vF/2);
  for(const it of labelItems){const n=it.n;
   _a.copy(n.pos).project(camera);it.ax=(_a.x+1)*.5*W;it.ay=(1-_a.y)*.5*H;
@@ -574,26 +650,78 @@ function tick(){ensureItems();const boxes=[];
   it.rpx=n.radius?Math.max(12,(n.radius/Math.max(1,it.d))/tanV*(H/2)):22}
  labelItems.sort((a,b)=>a.d-b.d);
  const bodies=labelItems.filter(it=>it.vis).map(it=>[it.ax-it.rpx,it.ay-it.rpx,it.ax+it.rpx,it.ay+it.rpx,it.n]);
+ function propose(it,index,obstacles){
+  const n=it.n,w=n.lw||Math.max(72,n.name.length*6.6+24),h=n.lh||46;
+  const ox=LABEL_OFF[index][0]*w,oy=LABEL_OFF[index][1];
+  let lx=Math.max(w/2+4,Math.min(W-w/2-4,it.x+ox));
+  let ly=Math.max(hudTop+h+2,Math.min(H-hudBot-4,it.y+oy));
+  const bx=[lx-w/2,ly-h,lx+w/2,ly];
+  const cx=lx,cy=ly-h*.5;
+  let cost=index*6;
+  for(const b of fixed)cost+=boxArea(bx,b)*(b[4]?8:1);
+  for(const b of obstacles){
+   cost+=boxArea(bx,b)*14;
+   const hx=Math.min(bx[2],b[2])-Math.max(bx[0],b[0]);
+   if(hx>-12){let gap;if(bx[3]<=b[1])gap=b[1]-bx[3];else if(b[3]<=bx[1])gap=bx[1]-b[3];else gap=-1;if(gap<10)cost+=(10-gap)*900}}
+  for(const b of bodies){if(b[4]===n)continue;cost+=boxArea(bx,b)*18}
+  if(pointInRect(it.ax,it.ay,bx))cost+=280;
+  for(const b of obstacles) if(crossT(it.ax,it.ay,cx,cy,b)<0.98)cost+=360;
+  return {cost,lx,ly,bx,cx,cy,off:index}}
+ function placeLabel(it,obstacles){
+  let best=null;
+  for(let i=0;i<LABEL_OFF.length;i++){const s=propose(it,i,obstacles);if(!best||s.cost<best.cost)best=s}
+  const n=it.n,w=n.lw||Math.max(72,n.name.length*6.6+24),h=n.lh||46;
+  if(capBox&&boxArea(best.bx,capBox)>0){
+   best.ly=Math.max(hudTop+h+2,Math.min(H-hudBot-4,capBox[1]-4));
+   best.lx=Math.max(w/2+4,Math.min(W-w/2-4,best.lx));
+   best.bx=[best.lx-w/2,best.ly-h,best.lx+w/2,best.ly];
+   best.cx=best.lx;best.cy=best.ly-h*.5}
+  it.lw=w;it.lh=h;it.lx=best.lx;it.ly=best.ly;it.box=best.bx;it.cx=best.cx;it.cy=best.cy;it.off=best.off}
+ function shiftLabel(it,dy){
+  const h=it.lh||46,w=it.lw||80;
+  it.ly=Math.max(hudTop+h+2,Math.min(H-hudBot-4,it.ly+dy));
+  it.box=[it.lx-w/2,it.ly-h,it.lx+w/2,it.ly];it.cx=it.lx;it.cy=it.ly-h*.5}
+ function vGapOf(a,b){
+  if(Math.min(a[2],b[2])-Math.max(a[0],b[0])<-8)return 99;
+  if(a[3]<=b[1])return b[1]-a[3];if(b[3]<=a[1])return a[1]-b[3];return -1}
+ const shown=[];
  for(const it of labelItems){const n=it.n,L=n.L;
-  if(!it.vis||inDesk){if(L.style.opacity!=='0'){L.style.opacity='0';L.style.pointerEvents='none'}if(n.lead)n.lead.style.display='none';continue}
-  const w=n.lw||Math.max(72,n.name.length*6.6+24),h=n.lh||46;
-  let best=null,bestCost=1e15,bestOff=0;
-  for(let i=0;i<LABEL_OFF.length;i++){const ox=LABEL_OFF[i][0]*w,oy=LABEL_OFF[i][1];
-   let lx=it.x+ox,ly=it.y+oy;
-   lx=Math.max(w/2+4,Math.min(W-w/2-4,lx));
-   ly=Math.max(hudTop+h+2,Math.min(H-hudBot-4,ly));
-   const bx=[lx-w/2,ly-h,lx+w/2,ly];
-   let cost=0;for(const b of boxes)cost+=boxArea(bx,b)*(b[4]?8:1);
-   for(const b of bodies){if(b[4]===n)continue;cost+=boxArea(bx,b)*6}
-   cost+=i*8;
-   if(cost<bestCost){bestCost=cost;best={lx,ly,bx};bestOff=i}}
-  boxes.push(best.bx);
-  const op=n===HOV||n===SEL?1:.92;
-  L.style.transform=`translate(${best.lx.toFixed(1)}px,${best.ly.toFixed(1)}px) translate(-50%,-100%)`;
-  L.style.opacity=String(op);L.style.pointerEvents='auto';
-  if(n.lead){const dx=best.lx-it.ax,dy=(best.ly-h*.35)-it.ay,len=Math.hypot(dx,dy);
-   if(bestOff>0&&len>16){n.lead.style.display='block';n.lead.style.width=len.toFixed(1)+'px';n.lead.style.transform=`translate(${it.ax.toFixed(1)}px,${it.ay.toFixed(1)}px) rotate(${Math.atan2(dy,dx)}rad)`}
-   else n.lead.style.display='none'}}
+  if(!it.vis||inDesk){it.box=null;if(L.style.opacity!=='0'){L.style.opacity='0';L.style.pointerEvents='none'}if(n.lead)n.lead.style.display='none';continue}
+  placeLabel(it,shown.map(o=>o.box));shown.push(it)}
+ for(let pass=0;pass<5;pass++){
+  for(let i=0;i<shown.length;i++)for(let j=i+1;j<shown.length;j++){
+   const a=shown[i],b=shown[j],gap=vGapOf(a.box,b.box);
+   if(gap>=10)continue;
+   const need=10-Math.max(0,gap);
+   const lower=a.box[3]>=b.box[3]?a:b,upper=lower===a?b:a;
+   const room=(H-hudBot-4)-lower.ly;
+   if(room>=need)shiftLabel(lower,need);else shiftLabel(upper,-need)}}
+ const close=tourCloseNode();
+ if(close){for(const it of shown)if(it.n!==close){it.box=null;it.n.L.style.opacity='0';it.n.L.style.pointerEvents='none';if(it.n.lead)it.n.lead.style.display='none'}}
+ for(const it of shown){const n=it.n,L=n.L;
+  if(!it.box)continue;
+  const fade=!!(capBox&&boxArea(it.box,capBox)>0);
+  const op=fade?0:(n===HOV||n===SEL?1:.92);
+  L.style.transform=`translate(${it.lx.toFixed(1)}px,${it.ly.toFixed(1)}px) translate(-50%,-100%)`;
+  L.style.opacity=String(op);L.style.pointerEvents=fade?'none':'auto';
+  if(!n.lead)continue;
+  const hideLead=()=>{n.lead.style.display='none'};
+  const x0=it.ax,y0=it.ay,x1=it.cx,y1=it.cy,dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);
+  const own=[it.box[0]-3,it.box[1]-3,it.box[2]+3,it.box[3]+3];
+  if(fade||it.off===0||len<16||pointInRect(x0,y0,own)){hideLead();continue}
+  const t1=crossT(x0,y0,x1,y1,own);
+  if(!(t1<0.99)){hideLead();continue}
+  let t0=0,blocked=false;
+  const others=[];
+  for(const o of shown) if(o!==it&&o.box) others.push([o.box[0]-3,o.box[1]-3,o.box[2]+3,o.box[3]+3]);
+  if(capBox) others.push([capBox[0],capBox[1],capBox[2],capBox[3]]);
+  for(const r of others){
+   if(pointInRect(x0,y0,r)){const ex=crossT(x0,y0,x1,y1,r);if(!(ex<t1-0.02)){blocked=true;break}if(ex>t0)t0=ex}
+   else {const en=crossT(x0,y0,x1,y1,r);if(en>t0+0.01&&en<t1-0.015){blocked=true;break}}}
+  if(blocked||(t1-t0)*len<12){hideLead();continue}
+  const sx=x0+dx*t0,sy=y0+dy*t0,ex=x0+dx*t1,ey=y0+dy*t1;
+  n.lead.style.display='block';n.lead.style.width=Math.hypot(ex-sx,ey-sy).toFixed(1)+'px';
+  n.lead.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) rotate(${Math.atan2(ey-sy,ex-sx)}rad)`}
  if(HOV&&!MOB){const tw=TIP.offsetWidth,th=TIP.offsetHeight;let x=mx+16,y=my+14;if(x+tw>W-10)x=mx-tw-16;if(y+th>H-10)y=my-th-14;TIP.style.transform=`translate(${x}px,${y}px)`}}
 function refresh(){const S=window.JVS;if(!JV.greet&&JV.booted&&(S||JV.voiceDoc))JV.greetLine();
  for(const n of NODES){if(n.L.offsetWidth)n.lw=n.L.offsetWidth;if(n.L.offsetHeight)n.lh=n.L.offsetHeight;const f=info(n);n.I.textContent=f?f.sub:'connecting'}
@@ -652,7 +780,7 @@ JV.showGalaxy=function(intro,back){live=true;$('jvgal').classList.add('on');refr
  else{camera.position.copy(HOME.pos);ctl.target.copy(HOME.tgt);camera.lookAt(HOME.tgt);ctl.autoRotate=true;replayVisible(true)}};
 
 /* ---- guided tour: pacing is the audio clip. Camera arc is spline + quaternion slerp; the lead fraction is still wall-clock. ---- */
-const TOUR={doc:null,age:1e9,on:false,i:-1,tok:0,src:null,raf:0,timer:0,timer2:0,fetched:0};
+const TOUR={doc:null,age:1e9,on:false,i:-1,tok:0,src:null,raf:0,timer:0,timer2:0,fetched:0,focus:null};
 const TOUR_MAX_AGE=1800;
 JV.fetchTour=function(){TOUR.fetched=Date.now();return fetch('tour/state',{cache:'no-store'}).then(r=>{TOUR.age=+(r.headers.get('X-Relay-Age')||1e9);return r.ok?r.json():null}).then(d=>{if(d&&Array.isArray(d.stops)&&d.stops.length){TOUR.doc=d;if(JV.ctx)JV.preloadTour()}return d}).catch(()=>null)};
 JV.fetchTour();
@@ -681,7 +809,7 @@ function tourView(n){
  const minY=(n.tourDist||40)*.16;if(dir.y<minY)dir.y=minY;if(dir.lengthSq()<1e-4)dir.set(0,minY,1);
  dir.normalize().multiplyScalar(n.tourDist||40);return{pos:head.clone().add(dir),tgt:head}}
 function nodeOf(k){return NODES.find(n=>n.k===k)}
-function endTour(skipped){if(!TOUR.on)return;TOUR.on=false;TOUR.tok++;stopTourAudio();markTourDone();root.classList.remove('tour');
+function endTour(skipped){if(!TOUR.on)return;TOUR.on=false;TOUR.focus=null;TOUR.tok++;stopTourAudio();markTourDone();root.classList.remove('tour');
  skipBtn.classList.remove('on');listenBtn.classList.remove('on');capEl.classList.remove('on');
  for(const q of NODES)q.beam.material.uniforms.uI.value=q.base;
  flyTo(HOME.pos.clone(),HOME.tgt.clone(),skipped?1200:1700,()=>{ctl.autoRotate=true;idleT=performance.now();replayVisible(true)})}
@@ -707,7 +835,7 @@ async function runTour(){
  const stops=TOUR.doc.stops.filter(s=>nodeOf(s.k));
  await Promise.race([JV.preloadTour(),sleep(5000)]);if(tok!==TOUR.tok)return;
  let prev=null;
- const goTo=(i,ms)=>{const n=nodeOf(stops[i].k);
+ const goTo=(i,ms)=>{const n=nodeOf(stops[i].k);TOUR.focus=n;
   if(prev)prev.beam.material.uniforms.uM.value=COLOR_PILLAR[prev.k]?.5:0;prev=n;
   for(const q of NODES)q.beam.material.uniforms.uI.value=q===n?1.7:q.base;n.beam.material.uniforms.uM.value=.85;
   const v=tourView(n);if(i===0)capEl.classList.remove('on');TOUR.i=i;let fired=false,res;const p=new Promise(r=>res=r);
