@@ -56,7 +56,7 @@ const OLY = {};
     else OLY[r] = fs.readFileSync(path.join(dir, e.name));
   }
 })(path.join(PUB, 'oly'), '');
-const OLY_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+const OLY_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg' };
 const olyType = (f) => OLY_TYPES[path.extname(f)] || 'application/octet-stream';
 const olyCache = (f) => /^(lib|t|v)\//.test(f) ? 'private, max-age=604800' : 'private, max-age=300';
 const HOME = OLY['home.html'] || null, DESKPAGE = OLY['desk.html'] || null;
