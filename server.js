@@ -121,7 +121,7 @@ function send(res, code, body, type, extra) {
   res.writeHead(code, Object.assign({
     'Content-Type': type || 'text/plain; charset=utf-8', 'Content-Length': b.length,
     'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer',
-    'X-Content-Type-Options': 'nosniff',
+    'X-Content-Type-Options': 'nosniff', 'Permissions-Policy': 'microphone=(self)',   /* mic allowed for this origin (talk to JARVIS) */
   }, extra || {}));
   res.end(req_isHead(res) ? undefined : b);
 }
