@@ -65,16 +65,17 @@ function slowWatch(c){clearTimeout(c.sw);c.sw=setTimeout(function(){if(cur!==c||
   setHint(off?'JARVIS\u2019s desk link is offline right now. Your question is queued and gets answered as soon as it reconnects (up to 2 minutes).':'Still waiting for the answer. Retrying\u2026');
   c.noted=true;poll();slowWatch(c)},c.noted?5000:6000)}
 function sawBox(c,j){if(!j||!j.box)return;c.box=j.box;if(c.noted&&!c.got){setHint(j.box.up===false?'JARVIS\u2019s desk link is offline right now. Your question is queued and gets answered as soon as it reconnects (up to 2 minutes).':'Reconnected. Working on it, sir.')}}
-function poll(){var c=cur;if(!c||c.tok!==playTok)return;if(Date.now()-c.t0>(c.box&&c.box.up===false?130000:75000)){clearTimeout(c.sw);fail(c.box&&c.box.up===false?'I can\u2019t reach my desk link right now, sir.':'That took too long, sir.','Do try again in a moment.',false);return}
- fetch('ask/'+c.id+'?v='+c.ver+'&p='+c.np+'&wait=15',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!c||c.tok!==playTok)return;
-  if(!j){setTimeout(poll,1200);return}
+function poll(){var c=cur;if(!c||c.tok!==playTok||c.busy)return;   /* one poll in flight per question: a second one would replay the same spoken parts */
+ c.busy=true;var fin=function(){c.busy=false};if(Date.now()-c.t0>(c.box&&c.box.up===false?130000:75000)){clearTimeout(c.sw);fail(c.box&&c.box.up===false?'I can\u2019t reach my desk link right now, sir.':'That took too long, sir.','Do try again in a moment.',false);fin();return}
+ fetch('ask/'+c.id+'?v='+c.ver+'&p='+c.np+'&wait=15',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!c||c.tok!==playTok){fin();return}
+  if(!j){(fin(),setTimeout(poll,1200));return}
   sawBox(c,j);
   if(!j.same){c.ver=j.ver;if(j.q&&j.q!==c.q){c.q=j.q;show(j.q,null)}
    if(j.q&&j.stage==='heard'){c.got=true;clearTimeout(c.sw);if(c.noted)setHint('')}
    if(j.parts&&j.parts.length){c.got=true;clearTimeout(c.sw);if(c.noted){c.noted=false;setHint('')}j.parts.forEach(function(pt){c.np++;c.txt+=(c.txt?' ':'')+pt.text;enqueue(pt.mp3)});show(null,c.txt)}
-   if(j.stage==='done'){c.got=true;clearTimeout(c.sw);if(c.noted)setHint('');busy=false;if(!c.np&&j.mp3){c.np=1;enqueue(j.mp3)}show(c.q||j.q||null,j.text||c.txt||'');var tk=c.tok;chain=chain.then(function(){if(tk===playTok){duck(false);hideLater(7000)}});if(JV.mute||!JV.ctx){duck(false);hideLater(9000)}return}
-   if(j.stage==='error'){clearTimeout(c.sw);fail(j.err||'I seem to have lost my train of thought, sir.');return}}
-  setTimeout(poll,j&&j.same?50:0)}).catch(function(){setTimeout(poll,1200)})}
+   if(j.stage==='done'){c.got=true;clearTimeout(c.sw);if(c.noted)setHint('');busy=false;if(!c.np&&j.mp3){c.np=1;enqueue(j.mp3)}show(c.q||j.q||null,j.text||c.txt||'');var tk=c.tok;chain=chain.then(function(){if(tk===playTok){duck(false);hideLater(7000)}});if(JV.mute||!JV.ctx){duck(false);hideLater(9000)}fin();return}
+   if(j.stage==='error'){clearTimeout(c.sw);fail(j.err||'I seem to have lost my train of thought, sir.');fin();return}}
+  (fin(),setTimeout(poll,j&&j.same?50:0))}).catch(function(){fin();setTimeout(poll,1200)})}
 /* ---- path 1: Web Speech API (Chrome, Safari) ---- */
 function startWS(){var got='',final=false,errd=false;
  try{rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){return startRec()}
