@@ -14,20 +14,21 @@ var css='#jvtalk{position:fixed;z-index:2147483600;right:max(14px,env(safe-area-
  '#jvtp form{display:none;gap:8px;margin-top:10px}#jvtp.typed form{display:flex}#jvtp .hint{margin-top:6px;color:#a8977a;font-size:12px;line-height:1.45}'+
  '#jvtp input{flex:1;min-width:0;height:34px;border-radius:17px;border:1px solid rgba(255,230,190,.18);background:rgba(255,240,215,.04);color:#f3efe8;padding:0 14px;font:500 16px Manrope,Inter,sans-serif;outline:none}#jvtp input:focus{border-color:rgba(255,221,160,.5)}'+
  '#jvtp form button{height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(255,221,160,.3);background:rgba(255,221,160,.12);color:#ffdda0;font:700 11px Manrope,sans-serif;cursor:pointer}'+
+ '#jvtp .mact{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}#jvtp .mact a,#jvtp .mact button{display:inline-block;padding:7px 12px;border-radius:14px;border:1px solid rgba(255,221,160,.35);background:rgba(255,221,160,.12);color:#ffdda0;font:700 12px Manrope,sans-serif;text-decoration:none;cursor:pointer}'+
  '[data-talk].on{box-shadow:0 0 0 1px rgba(255,221,160,.7),0 0 18px rgba(255,200,120,.35)}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-document.body.insertAdjacentHTML('beforeend','<button id="jvtalk" type="button" aria-label="Ask JARVIS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div id="jvtp" role="dialog" aria-live="polite" aria-label="Ask JARVIS"><div class="tq"><span>Ask JARVIS</span><span style="display:flex;align-items:center"><button type="button" class="tl" id="jvtt">Type instead</button><button type="button" id="jvtx" aria-label="Close">&times;</button></span></div><div class="qq" id="jvtqq"></div><div class="aa" id="jvtaa"></div><div class="hint" id="jvth"></div><form id="jvtf" autocomplete="off"><input id="jvti" maxlength="300" placeholder="Type a question, sir..." enterkeyhint="send"><button type="submit">Ask</button></form></div>');
+document.body.insertAdjacentHTML('beforeend','<button id="jvtalk" type="button" aria-label="Ask JARVIS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div id="jvtp" role="dialog" aria-live="polite" aria-label="Ask JARVIS"><div class="tq"><span>Ask JARVIS</span><span style="display:flex;align-items:center"><button type="button" class="tl" id="jvtt">Type instead</button><button type="button" id="jvtx" aria-label="Close">&times;</button></span></div><div class="qq" id="jvtqq"></div><div class="aa" id="jvtaa"></div><div class="hint" id="jvth"></div><div class="mact" id="jvtma"></div><form id="jvtf" autocomplete="off"><input id="jvti" maxlength="300" placeholder="Type a question, sir..." enterkeyhint="send"><button type="submit">Ask</button></form></div>');
 var $=function(i){return document.getElementById(i)},btn=$('jvtalk'),pan=$('jvtp'),qq=$('jvtqq'),aa=$('jvtaa'),hint=$('jvth'),inp=$('jvti'),JV=window.JV||{};
 var UA=navigator.userAgent||'',IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 var INAPP=/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|Twitter|LinkedInApp|Pinterest|GSA\/|DuckDuckGo|; wv\)|\bwv\b|Messenger|KAKAOTALK|NAVER|Whale/i.test(UA)||(IOS&&!/Safari\//.test(UA));
 var isChrome=/Chrome\/|CriOS/.test(UA)&&!/Edg|OPR|SamsungBrowser|Firefox|FxiOS/.test(UA),isSafari=/Safari\//.test(UA)&&!/Chrome|CriOS|FxiOS|Android|Edg|OPR/.test(UA);
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,CAN_REC=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 var wsFail=+(localStorage.getItem('jv_ws_fail')||0);
-var WS_OK=!!SR&&(isChrome||isSafari)&&!INAPP&&wsFail<2;
+var WS_OK=!!SR&&(isChrome||isSafari)&&!INAPP&&!IOS&&wsFail<2;   /* iOS: record + server transcription instead (SpeechRecognition is unreliable / blocked in webviews) */
 var mode=null,rec=null,mr=null,stream=null,acx=null,lvT=0,cur=null,hideT=0,lastAsk=0,src=null,playTok=0,downAt=0,busy=false,chain=Promise.resolve();
 ['pointerdown','touchstart','mousedown','click','wheel'].forEach(function(ev){[btn,pan].forEach(function(el){el.addEventListener(ev,function(e){e.stopPropagation()},{passive:true})})});
 function listening(){return mode!==null}
-function show(q,a,th){pan.classList.add('on');if(q!=null)qq.textContent=q?('\u201c'+q+'\u201d'):'';if(a!=null){aa.textContent=a;aa.className='aa'+(th?' th':'')}clearTimeout(hideT)}
+function show(q,a,th){pan.classList.add('on');if(a!=null)clearActs();if(q!=null)qq.textContent=q?('\u201c'+q+'\u201d'):'';if(a!=null){aa.textContent=a;aa.className='aa'+(th?' th':'')}clearTimeout(hideT)}
 function setHint(t){hint.textContent=t||''}
 function hideLater(ms){clearTimeout(hideT);hideT=setTimeout(function(){pan.classList.remove('on','typed')},ms)}
 function typed(on){pan.classList.toggle('typed',on!==false);if(on!==false)setTimeout(function(){try{inp.focus()}catch(e){}},50)}
@@ -73,39 +74,114 @@ function startWS(){var got='',final=false,errd=false;
  rec.onerror=function(e){errd=true;mode=null;setOn(false);var er=e&&e.error;
   if(er==='no-speech'||er==='aborted'){if(er==='no-speech')fail('I didn\u2019t hear anything, sir.');return}
   wsFail++;try{localStorage.setItem('jv_ws_fail',String(wsFail))}catch(x){}
-  if(CAN_REC&&!INAPP){show('','Switching to recording\u2026');startRec()}else if(er==='not-allowed'||er==='service-not-allowed')micBlocked();else fail('I couldn\u2019t catch that, sir.','',true)};
- rec.onend=function(){if(mode==='ws'){mode=null;setOn(false)}if(!final&&!errd){if(got.trim())sendJSON(got);else{wsFail++;try{localStorage.setItem('jv_ws_fail',String(wsFail))}catch(x){}if(CAN_REC&&!INAPP)startRec();else fail('I didn\u2019t hear anything, sir.')}}};
+  if(CAN_REC){show('','Switching to recording\u2026');startRec()}else if(er==='not-allowed'||er==='service-not-allowed')micProblem('denied');else fail('I couldn\u2019t catch that, sir.','',true)};
+ rec.onend=function(){if(mode==='ws'){mode=null;setOn(false)}if(!final&&!errd){if(got.trim())sendJSON(got);else{wsFail++;try{localStorage.setItem('jv_ws_fail',String(wsFail))}catch(x){}if(CAN_REC)startRec();else fail('I didn\u2019t hear anything, sir.')}}};
  try{rec.start()}catch(e){mode=null;setOn(false);if(CAN_REC)startRec();else fail('Type your question instead, sir.','',true)}}
-/* ---- path 2: record with MediaRecorder, upload, transcribe on the box (works in every browser with a microphone API) ---- */
-function pickMime(){var c=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];for(var i=0;i<c.length;i++){try{if(MediaRecorder.isTypeSupported(c[i]))return c[i]}catch(e){}}return''}
-function micBlocked(){fail('I can\u2019t reach the microphone, sir.',INAPP?'This in-app browser blocks the microphone. Open this page in Safari or Chrome. You can also type your question.':'Microphone access is blocked for this page. Allow it in your browser\u2019s site settings, or open this page in Safari or Chrome. You can also type your question.',true)}
-function stopRec(send){clearInterval(lvT);lvT=0;var m=mr;mode=null;setOn(false);if(m&&m.state!=='inactive'){m._send=send!==false;try{m.stop()}catch(e){}}}
-function startRec(){if(!CAN_REC){fail('This browser can\u2019t record audio, sir.',INAPP?'This in-app browser blocks the microphone. Open this page in Safari or Chrome.':'Open this page in Safari or Chrome to talk to me, or type your question.',true);return}
+/* ---- microphone: record with MediaRecorder (or a WAV fallback), upload, transcribe on the box ----
+   iOS only lets a page open the microphone from inside a user gesture, so getUserMedia({audio:true}) is called
+   synchronously in the tap handler, before anything is awaited. On iPhone/iPad the recorder is always used:
+   webkitSpeechRecognition is unreliable there and unavailable in most in-app browsers. */
+var GUM=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+var ACW=window.AudioContext||window.webkitAudioContext;
+var CAN_REC=GUM&&(!!window.MediaRecorder||!!ACW);
+var CRHOME=/CriOS/.test(UA);
+function pickMime(){if(!window.MediaRecorder)return'';var c=IOS?['audio/mp4','audio/webm;codecs=opus','audio/webm']:['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];for(var i=0;i<c.length;i++){try{if(MediaRecorder.isTypeSupported(c[i]))return c[i]}catch(e){}}return''}
+var mact=$('jvtma');
+function clearActs(){mact.style.display='none';mact.innerHTML=''}
+function showActs(list){mact.innerHTML='';list.forEach(function(a){var el;if(a.href){el=document.createElement('a');el.href=a.href;el.textContent=a.label}else{el=document.createElement('button');el.type='button';el.textContent=a.label;el.addEventListener('click',function(e){e.stopPropagation();a.fn(el)})}el.setAttribute('data-micact','');mact.appendChild(el)});mact.style.display=list.length?'flex':'none'}
+function copyLink(el){var u=location.href.split('#')[0];function ok(){el.textContent='Link copied'}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){fb()});return}}catch(e){}fb();
+ function fb(){try{var t=document.createElement('textarea');t.value=u;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);ok()}catch(x){el.textContent=u}}}
+function safariActs(){var h=location.href.split('#')[0];if(!/^https:\/\//.test(h))return[{label:'Copy link',fn:copyLink}];
+ return [{label:'Open in Safari',href:'x-safari-'+h},{label:'Copy link',fn:copyLink}]}
+/* one accurate message per cause; "blocked" only when the browser actually refused permission */
+function micProblem(kind,e){mode=null;setOn(false);restoreSession();var t='I can\u2019t reach the microphone, sir.',h='',acts=[],nm=(e&&e.name)||'';
+ if(kind==='insecure'){h='This page isn\u2019t on a secure (https) connection, so the browser won\u2019t open the microphone. Open the https link in Safari.'}
+ else if(kind==='nogum'){if(INAPP){t='This app\u2019s browser can\u2019t use the microphone, sir.';h='Open this page in Safari, then tap the mic.';acts=safariActs()}else{h='This browser doesn\u2019t let pages use the microphone. Open this page in Safari or Chrome.'}}
+ else if(kind==='norec'){h='This browser can\u2019t record audio. Open this page in Safari or Chrome.';if(INAPP)acts=safariActs()}
+ else if(kind==='denied'){
+  if(INAPP){t='The microphone is blocked in this app\u2019s browser, sir.';h='Open this page in Safari and allow the microphone when asked.';acts=safariActs()}
+  else if(IOS&&CRHOME){h='Microphone access was denied. In the Chrome app tap \u22ef \u2192 Settings \u2192 Content Settings or Privacy \u2192 Microphone, or in iPhone Settings \u2192 Apps \u2192 Chrome turn on Microphone. Then reload and tap Allow.'}
+  else if(IOS){h='Microphone access was denied. In Safari tap aA in the address bar \u2192 Website Settings \u2192 Microphone \u2192 Allow, or check Settings \u2192 Apps \u2192 Safari \u2192 Microphone. Then tap the mic again and choose Allow.'}
+  else h='Microphone access was denied. Allow the microphone in the browser\u2019s site settings (the icon left of the address), then tap the mic again.'}
+ else if(kind==='notfound'){h='No microphone was found on this device. You can type your question instead.'}
+ else if(kind==='busy'){h='The microphone is busy or couldn\u2019t start. Close other apps or tabs using it, then tap the mic again.'}
+ else if(kind==='security'){h=INAPP?'This app\u2019s browser doesn\u2019t allow the microphone here. Open this page in Safari.':'The browser blocked the microphone for security reasons on this page. Reload the page in Safari or Chrome.';if(INAPP)acts=safariActs()}
+ else {h='The microphone didn\u2019t start'+(nm?' ('+nm+')':'')+'. Tap the mic again.'+(INAPP?' If it keeps failing, open this page in Safari.':'');if(INAPP)acts=safariActs()}
+ h+=' You can also type your question.';
+ fail(t,h,true);showActs(acts)}
+function micKind(e){var n=(e&&e.name)||'';
+ if(n==='NotAllowedError'||n==='PermissionDeniedError')return'denied';
+ if(n==='NotFoundError'||n==='DevicesNotFoundError'||n==='OverconstrainedError')return'notfound';
+ if(n==='NotReadableError'||n==='TrackStartError'||n==='AbortError')return'busy';
+ if(n==='SecurityError')return window.isSecureContext===false?'insecure':'security';
+ return'other'}
+function setSession(t){try{if(navigator.audioSession&&IOS)navigator.audioSession.type=t}catch(e){}}
+function restoreSession(){setSession('playback')}   /* playback: JARVIS's voice plays even with the silent switch on */
+function stopRec(send){clearInterval(lvT);lvT=0;var m=mr;mode=null;setOn(false);if(!m)return;if(m.state!=='inactive'){m._send=send!==false;try{m.stop()}catch(e){}}}
+/* wrap a WAV-writing recorder so browsers without MediaRecorder (some webviews) can still record */
+function wavRecorder(s){var ac=new ACW(),src=ac.createMediaStreamSource(s),chunks=[],proc=ac.createScriptProcessor(4096,1,1),mute=ac.createGain();mute.gain.value=0;
+ var R={state:'inactive',mimeType:'audio/wav',ondataavailable:null,onstop:null,_send:true};
+ proc.onaudioprocess=function(e){if(R.state==='recording')chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+ src.connect(proc);proc.connect(mute);mute.connect(ac.destination);if(ac.state==='suspended')ac.resume();
+ R.start=function(){R.state='recording'};
+ R.stop=function(){if(R.state==='inactive')return;R.state='inactive';try{proc.disconnect();src.disconnect()}catch(e){}
+  var n=0;chunks.forEach(function(c){n+=c.length});var all=new Float32Array(n),off=0;chunks.forEach(function(c){all.set(c,off);off+=c.length});
+  var ratio=Math.max(1,Math.round(ac.sampleRate/16000)),rate=Math.round(ac.sampleRate/ratio),m=Math.floor(n/ratio);   /* 16 kHz mono is plenty for speech and keeps 15 s well under the 1 MB upload limit */
+  var pcm=new Float32Array(m);for(var j=0;j<m;j++){var sm=0;for(var k=0;k<ratio;k++)sm+=all[j*ratio+k];pcm[j]=sm/ratio}
+  n=m;var b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  var o=44;for(var i=0;i<n;i++,o+=2){var x=Math.max(-1,Math.min(1,pcm[i]));v.setInt16(o,x<0?x*0x8000:x*0x7fff,true)}
+  try{ac.close()}catch(e){}var blob=new Blob([b],{type:'audio/wav'});
+  if(R.ondataavailable)R.ondataavailable({data:blob});if(R.onstop)R.onstop()};
+ return R}
+var gumP=null,gumErr=null;
+/* MUST be called synchronously from the tap: starts the getUserMedia request while the user gesture is still active */
+function requestMic(){gumP=null;gumErr=null;clearActs();
+ if(window.isSecureContext===false){gumErr='insecure';return}
+ if(!GUM){gumErr='nogum';return}
+ if(!CAN_REC){gumErr='norec';return}
+ setSession('play-and-record');   /* iOS: the playback session (set to beat the silent switch) is not meant for recording */
+ try{gumP=navigator.mediaDevices.getUserMedia({audio:true})}catch(e){gumErr=micKind(e);gumP=null;gumErrObj=e}
+ gumSeq++;if(gumP){var sq=gumSeq;gumP.then(function(){},function(e){if(sq===gumSeq)gumRej={e:e,t:Date.now()}})}
+}
+var gumSeq=0,gumRej=null,clickRetry=false;
+var gumErrObj=null;
+function startRec(){
+ if(gumErr){var k=gumErr,eo=gumErrObj;gumErr=null;gumErrObj=null;return micProblem(k,eo)}
+ var gp=gumP;gumP=null;
+ if(!gp){requestMic();if(gumErr){var k2=gumErr;gumErr=null;return micProblem(k2)}gp=gumP;gumP=null}
  mode='rec';setOn(true);show('','Listening\u2026');setHint('Tap the microphone again when you\u2019re done.');
- navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(s){
-  if(mode!=='rec'){s.getTracks().forEach(function(t){t.stop()});return}
-  stream=s;var mime=pickMime(),chunks=[];try{mr=new MediaRecorder(s,mime?{mimeType:mime}:undefined)}catch(e){s.getTracks().forEach(function(t){t.stop()});mode=null;setOn(false);return fail('This browser can\u2019t record audio, sir.','',true)}
+ gp.then(function(s){
+  if(mode!=='rec'){s.getTracks().forEach(function(t){t.stop()});restoreSession();return}
+  stream=s;var mime=pickMime(),chunks=[];
+  try{mr=window.MediaRecorder?new MediaRecorder(s,mime?{mimeType:mime}:undefined):wavRecorder(s)}catch(e){try{mr=wavRecorder(s)}catch(e2){s.getTracks().forEach(function(t){t.stop()});restoreSession();mode=null;setOn(false);return fail('This browser can\u2019t record audio, sir.','You can type your question instead.',true)}}
   mr._send=true;mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
-  var spoke=false,t0=Date.now(),lastLoud=0,floor=0.01,n=0,an=null,peak=0;
-  try{var AC=window.AudioContext||window.webkitAudioContext;acx=new AC();var so=acx.createMediaStreamSource(s);an=acx.createAnalyser();an.fftSize=1024;so.connect(an);if(acx.state==='suspended')acx.resume()}catch(e){an=null}
+  var spoke=false,t0=Date.now(),lastLoud=0,floor=0.01,an=null,peak=0;
+  try{acx=new ACW();var so=acx.createMediaStreamSource(s);an=acx.createAnalyser();an.fftSize=1024;so.connect(an);if(acx.state==='suspended')acx.resume()}catch(e){an=null}
   var buf=an?new Uint8Array(an.fftSize):null;
   lvT=setInterval(function(){var now=Date.now(),el=now-t0;
    if(an){an.getByteTimeDomainData(buf);var sum=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;sum+=v*v}var rms=Math.sqrt(sum/buf.length);
     if(rms>peak)peak=rms;if(el<500){floor=Math.min(0.04,Math.max(floor,rms))}else{var thr=Math.max(0.03,floor*2.5);if(rms>thr){spoke=true;lastLoud=now}}
     if(spoke&&now-lastLoud>1000)return stopRec(true);if(!spoke&&el>7000)return stopRec(false)}
    if(el>15000)stopRec(true)},80);
-  mr.onstop=function(){clearInterval(lvT);s.getTracks().forEach(function(t){t.stop()});try{acx&&acx.close()}catch(e){}acx=null;stream=null;var send=mr._send,blob=new Blob(chunks,{type:(mr.mimeType||mime||'audio/webm')});
+  mr.onstop=function(){clearInterval(lvT);s.getTracks().forEach(function(t){t.stop()});try{acx&&acx.close()}catch(e){}acx=null;stream=null;restoreSession();var send=mr._send,blob=new Blob(chunks,{type:(mr.mimeType||mime||'audio/webm').split(';')[0]});
    if(!send||blob.size<1500||(an&&!spoke&&peak>0&&peak<0.015)){fail('I didn\u2019t hear anything, sir.');return}
    setHint('');sendAudio(blob)};
-  try{mr.start()}catch(e){mode=null;setOn(false);fail('This browser can\u2019t record audio, sir.','',true)}
- }).catch(function(e){mode=null;setOn(false);micBlocked()})}
+  try{mr.start()}catch(e){s.getTracks().forEach(function(t){t.stop()});restoreSession();mode=null;setOn(false);fail('This browser can\u2019t record audio, sir.','',true)}
+ }).catch(function(e){
+  /* touch taps: a refusal that lands before the click is retried from the click handler, so don't show an error yet */
+  if(lastTouchTap&&Date.now()-lastTouchTap<900&&micKind(e)==='denied'&&!clickRetry){mode=null;setOn(false);setTimeout(function(){if(!listening()&&!clickRetry&&gumRej&&mode===null)micProblem(micKind(e),e)},1000);return}
+  micProblem(micKind(e),e)})}
 /* ---- button: tap to start, tap again (or release after a hold, or 1.5 s of silence) to send ---- */
 function press(){if(JV.audioInit)JV.audioInit();
+ var wantMic=!listening()&&(IOS||INAPP||!WS_OK);
+ if(wantMic)requestMic();   /* synchronous, inside the tap: iOS grants the microphone only during a user gesture */
  if(listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(e){}}return}
  if(busy){stopAns();busy=false;cur=null}
- if(INAPP&&!CAN_REC){fail('I can\u2019t reach the microphone, sir.','This in-app browser blocks the microphone. Open this page in Safari or Chrome. You can also type your question.',true);return}
- stopAns();if(JV.stopVoice)JV.stopVoice();setHint('');pan.classList.remove('typed');
- if(WS_OK)startWS();else startRec()}
+ stopAns();if(JV.stopVoice)JV.stopVoice();setHint('');pan.classList.remove('typed');clearActs();
+ if(wantMic)startRec();else if(WS_OK)startWS();else startRec()}
 
 /* iOS: audio only plays after a user gesture, and Web Audio is muted by the silent switch unless the page is on the "playback" audio session.
    The first tap anywhere unlocks both: audio session, AudioContext (resumed + a silent buffer), and a silent <audio> element. */
@@ -116,17 +192,21 @@ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='pla
  if(!unlocked){unlocked=true;try{var a=new Audio(SIL);a.setAttribute('playsinline','');a.volume=0;var p=a.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}}
 ['pointerdown','touchend','click','keydown'].forEach(function(ev){document.addEventListener(ev,function h(){unlock();if(unlocked&&JV.ctx&&JV.ctx.state==='running')document.removeEventListener(ev,h,true)},true)});
 function audioOk(){up();return !!(JV.ctx&&JV.ctx.state==='running')}
-var pressed=false,lastPT='',touchAt=0;
+var pressed=false,lastPT='',touchAt=0,lastTouchTap=0;
 /* controls are found at event time (the home builds its mic / Ask buttons after this script loads, so binding by querySelectorAll at load missed them) */
 function ctl(e){var t=e.target;return t&&t.closest?t.closest('[data-talk],#jvtalk'):null}
 function up(){try{if(JV.ctx&&JV.ctx.state!=='running')JV.ctx.resume()}catch(e){}}
 document.addEventListener('pointerdown',function(e){var b=ctl(e);if(!b||e.button>0)return;e.stopPropagation();unlock();lastPT=e.pointerType||'';b.classList.add('jv-press');
  if(lastPT==='touch')return;   /* iOS Safari grants mic / speech permission only inside click (touchend), not touchstart: touch taps start on click below */
  e.preventDefault();pressed=true;downAt=Date.now();press()},true);
-document.addEventListener('pointerup',function(e){var b=ctl(e);[].forEach.call(document.querySelectorAll('.jv-press'),function(x){x.classList.remove('jv-press')});if(!b)return;e.stopPropagation();up();if(e.pointerType==='touch'&&lastPT==='touch'){lastPT='';touchAt=Date.now();unlock();press();return}if(!pressed)return;pressed=false;if(Date.now()-downAt>700&&listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(x){}}}},true);
+document.addEventListener('pointerup',function(e){var b=ctl(e);[].forEach.call(document.querySelectorAll('.jv-press'),function(x){x.classList.remove('jv-press')});if(!b)return;e.stopPropagation();up();if(e.pointerType==='touch'&&lastPT==='touch'){lastPT='';touchAt=Date.now();lastTouchTap=touchAt;unlock();press();return}if(!pressed)return;pressed=false;if(Date.now()-downAt>700&&listening()){if(mode==='rec')stopRec(true);else if(rec){try{rec.stop()}catch(x){}}}},true);
 document.addEventListener('pointercancel',function(){pressed=false},true);
 document.addEventListener('click',function(e){var b=ctl(e);if(!b){var ty=e.target&&e.target.closest&&e.target.closest('[data-type]');if(ty){e.stopPropagation();unlock();show('','',false);typed(true)}return}
- e.stopPropagation();up();if(Date.now()-touchAt<900)return;if(e.detail===0||lastPT==='touch'){lastPT='';unlock();press()}},true);
+ e.stopPropagation();up();
+ if(Date.now()-touchAt<900){   /* touch tap already started on pointerup; if that mic request was refused, ask again here, inside the click (a user gesture on every iOS version) */
+  if(gumRej&&Date.now()-gumRej.t<1500&&!listening()&&mode===null){gumRej=null;clickRetry=true;lastPT='';unlock();press();clickRetry=false}
+  return}
+ if(e.detail===0||lastPT==='touch'){lastPT='';unlock();press()}},true);
 function deco(){[].forEach.call(document.querySelectorAll('[data-talk],[data-type]'),function(el){if(el._jd)return;el._jd=1;if(el.tagName!=='BUTTON'){el.setAttribute('role','button');if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0')}if(!el.getAttribute('aria-label')&&!(el.textContent||'').trim())el.setAttribute('aria-label',el.hasAttribute('data-type')?'Type to JARVIS':'Talk to JARVIS')})}
 deco();setInterval(deco,1500);
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[data-talk],[data-type]')&&e.target.tagName!=='BUTTON'){e.preventDefault();e.target.click()}});
@@ -134,6 +214,6 @@ $('jvtf').addEventListener('submit',function(e){e.preventDefault();if(JV.audioIn
 $('jvtt').addEventListener('click',function(){typed(!pan.classList.contains('typed'))});
 $('jvtx').addEventListener('click',function(){stopAns();if(listening()){if(mode==='rec')stopRec(false);else try{rec.abort()}catch(e){}mode=null;setOn(false)}busy=false;cur=null;pan.classList.remove('on','typed')});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pan.classList.contains('on'))$('jvtx').click()});
-window.JV_TALK={ws:WS_OK,rec:CAN_REC,inapp:INAPP,ios:IOS};
+window.JV_TALK={ws:WS_OK,rec:CAN_REC,gum:GUM,inapp:INAPP,ios:IOS};
 window.JV_TALK.press=press;window.JV_TALK.ask=function(q){unlock();show(q,'Thinking',true);return sendJSON(q)};window.JV_TALK.type=function(){unlock();show('','',false);typed(true)};window.JV_TALK.unlock=unlock;
 })();
