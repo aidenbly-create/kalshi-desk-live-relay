@@ -26,10 +26,15 @@ function attach(server) {
   const readBody = (req, limit, cb) => { const ch = []; let n = 0, dead = false;
     req.on('data', (c) => { n += c.length; if (n > limit) { dead = true; req.destroy(); return; } ch.push(c); });
     req.on('end', () => { if (!dead) cb(Buffer.concat(ch).toString('utf8')); }); };
-  const pendingList = () => [...recs.values()].filter((r) => r.stage === 'queued' && !r.taken);
+  let lastPull = 0; const LEASE_MS = 20000, STALE_MS = 120000;   // a pulled question that is still 'queued' after 20 s (worker died / response lost) is handed out again
+  const boxUp = () => Date.now() - lastPull < 35000;
+  const pendingList = () => { const now = Date.now(); return [...recs.values()].filter((r) => r.stage === 'queued' && (!r.taken || now - (r.takenAt || 0) > LEASE_MS)); };
+  const take = (ps) => { const now = Date.now(); ps.forEach((r) => { r.taken = true; r.takenAt = now; r.tries = (r.tries || 0) + 1; }); };
+  const boxInfo = () => ({ up: boxUp(), ago_s: lastPull ? Math.round((Date.now() - lastPull) / 1000) : null });
   function wake() { const ps = pendingList(); if (!ps.length) return; const w = waiters; waiters = [];
-    for (const x of w) { clearTimeout(x.t); ps.forEach((r) => { r.taken = true; }); send(x.res, 200, { qs: ps.map((r) => ({ id: r.id, q: r.q, audio: !!r.audio, mime: r.mime, ts: r.ts / 1000 })) }); } }
-  const view = (r, p) => { const o = { id: r.id, ver: r.ver, stage: r.stage, q: r.q, text: r.text, err: r.err };
+    for (const x of w) { clearTimeout(x.t); take(ps); send(x.res, 200, { qs: ps.map((r) => ({ id: r.id, q: r.q, audio: !!r.audio, mime: r.mime, ts: r.ts / 1000 })) }); } }
+  const view = (r, p) => { const o = { id: r.id, ver: r.ver, stage: r.stage, q: r.q, text: r.text, err: r.err, box: boxInfo(), age_s: Math.round((Date.now() - r.ts) / 1000) };
+    if (r.stage === 'queued' && Date.now() - r.ts > STALE_MS && !boxUp()) { o.stage = 'error'; o.err = 'I was offline for a moment, sir, and that question expired. Do ask me again.'; }
     if (r.parts && r.parts.length) { o.parts = r.parts.slice(p || 0); o.np = r.parts.length; if (r.n) o.n = r.n; } else { o.mp3 = r.mp3; o.dur = r.dur; o.np = 0; } return o; };
   const notify = (r) => { const ws = watchers.get(r.id); if (!ws || !ws.length) return; watchers.delete(r.id);
     for (const w of ws) { clearTimeout(w.t); send(w.res, 200, view(r, w.p)); } };
@@ -73,12 +78,13 @@ function attach(server) {
     if (gm) { const r = recs.get(gm[0]); if (!r) return send(res, 404, { error: 'unknown or expired' }), true;
       const pk = Math.max(0, +qs.get('p') || 0), v = +qs.get('v') || 0, wait = Math.min(20, Math.max(0, +qs.get('wait') || 0)) * 1000;
       if (v >= r.ver) {
+        if (r.stage === 'queued' && Date.now() - r.ts > STALE_MS && !boxUp()) return send(res, 200, view(r, pk)), true;
         if (wait && r.stage !== 'done' && r.stage !== 'error') {      // long-poll: hold until the box posts something new (acts like a push)
-          const w = { res, p: pk, t: setTimeout(() => { const l = (watchers.get(r.id) || []).filter((x) => x !== w); l.length ? watchers.set(r.id, l) : watchers.delete(r.id); send(res, 200, { id: r.id, ver: r.ver, same: true, stage: r.stage }); }, wait) };
+          const w = { res, p: pk, t: setTimeout(() => { const l = (watchers.get(r.id) || []).filter((x) => x !== w); l.length ? watchers.set(r.id, l) : watchers.delete(r.id); send(res, 200, { id: r.id, ver: r.ver, same: true, stage: r.stage, box: boxInfo() }); }, wait) };
           if (!watchers.has(r.id)) watchers.set(r.id, []); watchers.get(r.id).push(w);
           req.on('close', () => { clearTimeout(w.t); const l = (watchers.get(r.id) || []).filter((x) => x !== w); l.length ? watchers.set(r.id, l) : watchers.delete(r.id); });
           return true; }
-        return send(res, 200, { id: r.id, ver: r.ver, same: true, stage: r.stage }), true; }
+        return send(res, 200, { id: r.id, ver: r.ver, same: true, stage: r.stage, box: boxInfo() }), true; }
       return send(res, 200, view(r, pk)), true; }
     if (req.method === 'GET' && p === ROOT + '/acks') return send(res, 200, { lines: acks }), true;
     if (req.method === 'POST' && p === '/ask-acks') {
@@ -89,8 +95,8 @@ function attach(server) {
       return true; }
     if (req.method === 'GET' && p === '/ask-pull') {
       if (!SECRET || !same(req.headers['x-push-secret'] || '', SECRET)) return send(res, 404, 'not found'), true;
-      gc(); const ps = pendingList();
-      if (ps.length) { ps.forEach((r) => { r.taken = true; }); return send(res, 200, { qs: ps.map((r) => ({ id: r.id, q: r.q, audio: !!r.audio, mime: r.mime, ts: r.ts / 1000 })) }), true; }
+      gc(); lastPull = Date.now(); const ps = pendingList();
+      if (ps.length) { take(ps); return send(res, 200, { qs: ps.map((r) => ({ id: r.id, q: r.q, audio: !!r.audio, mime: r.mime, ts: r.ts / 1000, tries: r.tries })) }), true; }
       const wait = Math.min(25, Math.max(0, +qs.get('wait') || 0)) * 1000; if (!wait) return send(res, 200, { qs: [] }), true;
       const w = { res, t: setTimeout(() => { waiters = waiters.filter((x) => x !== w); send(res, 200, { qs: [] }); }, wait) };
       waiters.push(w); req.on('close', () => { waiters = waiters.filter((x) => x !== w); clearTimeout(w.t); }); return true;
