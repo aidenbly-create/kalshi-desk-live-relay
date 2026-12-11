@@ -20,7 +20,7 @@ const home=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta nam
 ${fonts}${pre}<style>${css}</style></head><body><div id="jv" data-v="3"><div id="cine"><picture><source media="(max-aspect-ratio: 3/4), (max-width: 700px)" srcset="oly/v/b_phone_poster.jpg"><img id="cineP" src="oly/v/b_desk_poster.jpg" alt="" decoding="async" fetchpriority="high"></picture></div><canvas id="gl3"></canvas><div id="bg"></div><div id="ui"></div><button id="rp"></button><div id="boot"></div>
 <button id="mic" aria-label="Talk to JARVIS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="skip">Skip</button></div><div id="ld"><b>OLYMPUS OS</b></div>
 <script src="oly/lib/three.min.js"></script>${pp}<script src="oly/live.js?v=${V}"></script><script src="oly/home.js?v=${V}"></script>
-<script>document.getElementById('ui').insertAdjacentHTML('beforeend','<div id="credit">${credit}</div>')</script><script src="oly/talk.js?v=${V}"></script></body></html>`;
+<script>document.getElementById('ui').insertAdjacentHTML('beforeend','<div id="credit">${credit}</div>')</script><script src="oly/talk.js?v=${V}"></script><script src="oly/jvhf.js?v=${V}"></script></body></html>`;
 fs.writeFileSync(path.join(OUT,'home.html'),home);
 console.log('home.html',(home.length/1e3).toFixed(1)+'KB','home.js',(fs.statSync(path.join(OUT,'home.js')).size/1e3).toFixed(0)+'KB');
 if(fs.existsSync(path.join(D,'desk_build.js')))require('./desk_build.js')({OUT,R,V,fonts,credit});
