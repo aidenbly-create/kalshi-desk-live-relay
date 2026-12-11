@@ -258,16 +258,47 @@ const TF={doc:null,at:0,filter:LS.get('dc2_tf','all'),seen:null,sig:'',more:0,et
 function etDate(t){return fDate.format(new Date((t||Date.now()/1000)*1000))}
 /* ---------- transport ---------- */
 const ETAGS={};
-async function pollFeed(name){const h={};if(ETAGS[name])h['If-None-Match']=ETAGS[name];const r=await fetch(name+'/state',{cache:'no-store',headers:h});if(r.status===304||!r.ok)return null;const et=r.headers.get('ETag');const j=await r.json();if(et)ETAGS[name]=et;return j}
+/* last-known snapshot cache (2026-12-10 outage fix). The relay keeps feeds in memory only, so a relay restart (deploy, or Render's free tier
+   spinning it down while the box is paused) or a network gap used to leave the page with nothing and it rendered "0 of 3 desks, $0.00".
+   Now every good feed doc is saved in localStorage; when a feed fails, returns {} (relay just restarted) or the page boots without data,
+   the last known doc is used instead, and the page shows a "STALE SINCE h:mm" / "RECONNECTING" badge (NET below) until fresh data flows. */
+const LC_PRE='olc1_',LC_AT={},LC_USED={};
+const NET={okAt:0,failAt:0,fails:0,newest:0,empty:false,booted:Date.now()};
+function lcPut(name,j){const now=Date.now();if(now-(LC_AT[name]||0)<15000)return;LC_AT[name]=now;try{const s=JSON.stringify(j);if(s.length<600000)localStorage.setItem(LC_PRE+name,s)}catch(e){}}
+function lcGet(name){try{const j=JSON.parse(localStorage.getItem(LC_PRE+name)||'null');return j&&typeof j==='object'&&Object.keys(j).length&&(!j.ts||Date.now()/1000-j.ts<4*86400)?j:null}catch(e){return null}}
+function seenTs(j){const t=Number(j&&j.ts);if(t>NET.newest&&t<Date.now()/1000+600)NET.newest=t}
+function fromCache(name){if(LC_USED[name])return null;const j=lcGet(name);if(!j)return null;LC_USED[name]=1;seenTs(j);return j}
+function netOk(){NET.okAt=Date.now();NET.fails=0;NET.empty=false;badge()}
+function netFail(){NET.failAt=Date.now();NET.fails++;badge()}
+async function pollFeed(name){const h={};if(ETAGS[name])h['If-None-Match']=ETAGS[name];let r;
+ try{r=await fetch(name+'/state',{cache:'no-store',headers:h})}catch(e){netFail();return fromCache(name)}
+ if(r.status===304){netOk();return null}
+ if(!r.ok){netFail();return fromCache(name)}
+ const et=r.headers.get('ETag');let j;try{j=await r.json()}catch(e){netFail();return fromCache(name)}
+ if(!j||typeof j!=='object'||!Object.keys(j).length){NET.okAt=Date.now();NET.empty=true;badge();return fromCache(name)}   /* relay restarted, box hasn't re-pushed yet */
+ if(et)ETAGS[name]=et;LC_USED[name]=1;netOk();seenTs(j);lcPut(name,j);return j}
+/* the badge: data is "stale" when the newest feed doc is over 2.5 minutes old; "reconnecting" when the relay can't be reached at all */
+function fresh(){const now=Date.now()/1000,age=NET.newest?now-NET.newest:1e9,down=NET.fails>=2&&(!NET.okAt||Date.now()-NET.okAt>12000);
+ return{age,stale:age>150,down,since:NET.newest?NET.newest*1000:0,none:!NET.newest}}
+function hmMs(ms){try{return new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
+let BADGE=null;
+function badge(){try{if(!document.body)return;const f=fresh(),boot=Date.now()-NET.booted<4000;
+ if(!BADGE){BADGE=document.createElement('div');BADGE.id='olstale';BADGE.setAttribute('role','status');
+  const st=document.createElement('style');st.textContent='#olstale{position:fixed;z-index:2147483603;left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));display:none;align-items:center;gap:7px;padding:5px 12px;border-radius:14px;border:1px solid rgba(255,190,120,.35);background:rgba(20,12,4,.86);color:#ffd6a0;font:700 10px/1.2 Manrope,Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none;white-space:nowrap}#olstale.on{display:flex}@media (max-width:760px){#olstale{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px);padding:4px 10px;font-size:9px}}#olstale i{width:7px;height:7px;border-radius:50%;background:#ffb060;box-shadow:0 0 8px rgba(255,170,90,.9);animation:olsp 1.6s ease-in-out infinite}@keyframes olsp{0%,100%{opacity:.4}50%{opacity:1}}';
+  document.head.appendChild(st);document.body.appendChild(BADGE)}
+ let t='';if(f.down)t=f.none?'Reconnecting to the desks\u2026':'Reconnecting \u00b7 last data '+hmMs(f.since);
+ else if(f.none&&!boot)t='Waiting for the desks\u2026';else if(f.stale&&!f.none)t='Stale since '+hmMs(f.since)+' \u00b7 reconnecting';
+ BADGE.innerHTML=t?'<i></i>'+t:'';BADGE.classList.toggle('on',!!t);document.documentElement.classList.toggle('ol-stale',!!t)}catch(e){}}
+setInterval(badge,5000);
 const subs=[];let pend=0;function upd(){if(pend)return;pend=setTimeout(()=>{pend=0;compute();subs.forEach(f=>{try{f()}catch(e){console.error(e)}})},120)}
 let SSDOC=null,TEAMDOC=null,PERS=null;
 function refreshX(){if(!TEAMDOC)return;const d=TEAM.desk(TEAMDOC);if(d){S.x=d;upd()}}
 function refreshS(){if(!SSDOC)return;const d=SS.desk(SSDOC);if(d){S.s=d;upd()}}
-async function pollP(){try{const r=await fetch('perps/state',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&Object.keys(j).length){S.p=j;upd()}}}catch(e){}}
+async function pollP(){try{const j=await pollFeed('perps');if(j&&Object.keys(j).length){S.p=j;upd()}}catch(e){}}
 async function pollR3(){try{const j=await pollFeed('r3');if(!j||!j.state)return;const d=R3.desk(j,'book');if(d){S.b=d;upd()}}catch(e){console.error(e)}}
 async function pollSS(){try{const j=await pollFeed('ss');if(j&&j.state){SSDOC=j;refreshS()}}catch(e){console.error(e)}}
 async function pollTeam(){try{const j=await pollFeed('team');if(j&&j.state){TEAMDOC=j;refreshX()}}catch(e){console.error(e)}}
-async function pollVirtual(k,name,mod){try{const j=await pollFeed(name);if(j&&typeof j==='object'){const d=mod.desk(Object.keys(j).length?j:{up:false,seen:false,state:null});if(d){S[k]=d;upd()}}else if(!S[k]){S[k]=mod.desk({up:false,seen:false,state:null});upd()}}catch(e){if(!S[k]){S[k]=mod.desk({up:false,seen:false,state:null});upd()}}}
+async function pollVirtual(k,name,mod){try{const j=await pollFeed(name);if(j&&typeof j==='object'&&Object.keys(j).length){const d=mod.desk(j);if(d){S[k]=d;upd()}}else if(!S[k]){S[k]=mod.desk({up:false,seen:false,state:null});upd()}}catch(e){if(!S[k]){S[k]=mod.desk({up:false,seen:false,state:null});upd()}}}
 async function pollTrades(){try{const j=await pollFeed('trades');if(j&&Array.isArray(j.events)){TF.doc=j;TF.at=Date.now();refreshX();refreshS();upd()}}catch(e){console.error(e)}}
 async function pollPersonal(){try{const j=await pollFeed('personal');if(j&&(j.today||j.week)){PERS=j;upd()}}catch(e){}}
 const VIRT=()=>[pollVirtual('m','master',MAS),pollVirtual('t','tournament',TOUR),pollVirtual('d','desk300',DSK),pollVirtual('w','powell',POW)];
@@ -380,7 +411,7 @@ function view(k){k=deskKey(k)||'p';const R=REG[k],s=S[k],m=M[k];
  if(k==='m'&&s.alloc.length){const top=s.alloc.slice().sort((a,b)=>b.w-a.w)[0];b.push('Largest sleeve: '+(top.name||top.key)+' at '+(top.w*100).toFixed(1)+'%; cash '+(s.cashW*100).toFixed(1)+'%.')}
  if(k==='d'&&s.avg20!=null)b.push('20-day average '+s$(s.avg20)+' a day against the '+m$(s.goal,0)+' goal.');
  v.brief=b;return v}
-const S2=S;window.LIVE={S:S2,get M(){return M},set M(x){},TF,REG,ORDER,ALIAS,deskKey,view,home,ready:false,lifeStart,m$,s$,on(f){subs.push(f)},
+const S2=S;window.LIVE={S:S2,get M(){return M},set M(x){},TF,REG,ORDER,ALIAS,deskKey,view,home,ready:false,lifeStart,fresh,NET,m$,s$,on(f){subs.push(f)},
  start(){pollP();pollR3();pollTrades();pollSS();pollTeam();VIRT();pollPersonal();
   setInterval(()=>{if(!document.hidden)pollP()},5000);setInterval(()=>{if(!document.hidden){pollR3();pollTrades()}},6000);
   setInterval(()=>{if(!document.hidden){pollSS();pollTeam()}},8000);setInterval(()=>{if(!document.hidden)VIRT()},10000);setInterval(()=>{if(!document.hidden)pollPersonal()},60000);

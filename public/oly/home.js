@@ -149,7 +149,12 @@ window.SC3={ready:false,onReady:[],cam:cam,pr:function(){return PR},
 /* live text builders shared by the first render and OL_REFRESH_V (numbers come from window.JVS, built from the relay feeds) */
 var VB={
  day:function(D){var t=D.T0||{};return (t.day||1)+' / '+(t.days||30)},
- gl:function(D){var t=D.T0||{};return (D.ok!=null&&D.ok<D.ndesk?D.ok+' of '+D.ndesk:'All '+D.ndesk)+' desks reporting. <b>'+D.fmt.usdS(D.tpl)+'</b> paper P&amp;L today. Tournament is on day '+(t.day||1)+' of '+(t.days||30)+'.'},
+ gl:function(D){var L=window.LIVE||{},f=L.fresh?L.fresh():{},h=L.home?L.home():null,tr=h&&h.tour,tt=tr?' Tournament is on day '+tr.day+' of '+tr.days+'.':'';
+  /* never show a fake reset: no data yet = say so; old data = show it with its time (2026-12-10 outage fix) */
+  if(f.none||!D.ndesk)return 'Connecting to the desks'+(f.down?'; the link is reconnecting':'')+'. Numbers appear as soon as the first update lands.';
+  if(f.stale||f.down){var at='';try{at=new Date(f.since).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}catch(e){}
+   return 'Last update '+at+': <b>'+D.fmt.usdS(D.tpl)+'</b> paper P&amp;L across '+D.ndesk+' desks. Reconnecting for fresh numbers.'+tt}
+  return (D.ok!=null&&D.ok<D.ndesk?D.ok+' of '+D.ndesk:'All '+D.ndesk)+' desks reporting. <b>'+D.fmt.usdS(D.tpl)+'</b> paper P&amp;L today.'+tt},
  today:function(D){return '<div id="today" class="gl p in" data-d=".35"><div class="pt">Today<em>MARCUS</em></div><div class="srow"><span class="l o">Calendar</span><span class="v" style="color:#8a8378">Connect</span></div><div class="srow"><span class="l">Desks reporting</span><span class="v">'+(D.ok!=null?D.ok:D.ndesk)+' / '+D.ndesk+'</span></div><div class="srow"><span class="l">Tournament</span><span class="v">Day '+VB.day(D)+'</span></div><div class="srow"><span class="l w">Finances</span><span class="v">Read-only</span></div></div>'},
  tc:function(D){var t=D.T0||{};return '<div id="tcard" class="gl p in" data-d=".5"><div class="pt">Tournament<em>Day '+VB.day(D)+'</em></div><div class="big num" style="font-size:24px">'+(t.n||1000).toLocaleString('en-US')+'</div><div class="sm">strategies racing'+(t.eq!=null?' · best '+D.fmt.usd(t.eq):'')+'</div></div>'},
  td:function(rows,D){var r=rows.slice().sort(function(a,b){return b.pl-a.pl})[0]||{name:'—',pl:0};return '<div id="topd" class="gl p in" data-d=".6"><div class="pt">Top desk</div><div class="big" style="font-size:20px">'+(r.pl>=.005?r.name:'None up yet')+'</div><div class="sm">'+(r.pl>=.005?D.pl(r.pl)+' today':'every desk flat or down today')+'</div></div>'}};

@@ -41,26 +41,39 @@ document.addEventListener('click',function(e){if(!menu.contains(e.target)&&e.tar
 var H={on:false,stream:null,src:null,proc:null,sink:null,rate:48000,nf:0.004,inSeg:false,seg:[],pre:[],sp:0,sil:0,segN:0,quietUntil:0,fuUntil:0,inflight:0,lastUp:0};
 JV.hfOn=false;
 function ui(){hb.classList.toggle('on',H.on);hb.setAttribute('aria-pressed',H.on?'true':'false');hb.classList.toggle('hear',H.on&&H.inSeg);hb.classList.toggle('awake',H.on&&Date.now()<H.fuUntil&&!H.inSeg);
- hl.textContent=!H.on?'Hands-free':(H.inSeg?'Hearing\u2026':(Date.now()<H.fuUntil?'Go ahead, sir':'Say \u201cJARVIS\u201d'))}
+ hl.textContent=!H.on?'Hands-free':!(BOX.up&&BOX.relay)?'Offline \u2013 waiting':(H.inSeg?'Hearing\u2026':(Date.now()<H.fuUntil?'Go ahead, sir':'Say \u201cJARVIS\u201d'))}
 setInterval(function(){if(H.on)ui()},500);
 function hfStart(){if(H.on)return;if(JV.audioInit)JV.audioInit();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setNote('This browser can\u2019t keep the microphone open. Open the page in Safari or Chrome.',8000);return}
- JV.hfOn=true;session('play-and-record');
+ JV.hfOn=true;session('play-and-record');capCtx(true);
  var p;try{p=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){p=Promise.reject(e)}   /* synchronous inside the tap (iOS) */
  H.on=true;ui();hl.textContent='Starting\u2026';
  p.then(function(s){if(!H.on){s.getTracks().forEach(function(t){t.stop()});return}attach(s);LS('jv_hf','1');
    setNote(IOS?'Hands-free is on while this page is open. iOS turns the microphone off when the screen locks or you switch apps; it comes back when you return.':'Hands-free is on. Say \u201cJARVIS\u201d, then your question.',IOS?9000:5000)})
   .catch(function(e){H.on=false;JV.hfOn=false;session('playback');ui();var n=(e&&e.name)||'';
    setNote(n==='NotAllowedError'?'Microphone access was denied, so hands-free can\u2019t listen. Allow the microphone for this site, then tap Hands-free again.':'The microphone didn\u2019t start'+(n?' ('+n+')':'')+'. Tap Hands-free to try again.',10000)})}
-function attach(s){detach(true);H.stream=s;var ctx=JV.ctx;if(!ctx)return;try{if(ctx.state!=='running')ctx.resume()}catch(e){}
- H.rate=ctx.sampleRate;H.src=ctx.createMediaStreamSource(s);H.proc=ctx.createScriptProcessor(2048,1,1);H.sink=ctx.createGain();H.sink.gain.value=0;
+/* iOS (2026-12-10 review): capture runs in its own AudioContext, created and resumed inside the tap, so the playback context (JARVIS's voice,
+   cues, callouts) never has the microphone graph hanging off it and a sample-rate change when iOS switches to play-and-record can't silence
+   either one. If iOS interrupts or suspends it (call, Siri, another app's audio), it is resumed as soon as possible. */
+function capCtx(fresh,rate){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return JV.ctx;
+ if(fresh||!H.cctx||H.cctx.state==='closed'){try{if(H.cctx&&H.cctx.state!=='closed')H.cctx.close()}catch(e){}try{H.cctx=rate?new AC({sampleRate:rate}):new AC()}catch(e){try{H.cctx=new AC()}catch(e2){H.cctx=null}}
+  if(H.cctx)H.cctx.onstatechange=function(){if(H.on&&H.cctx&&H.cctx.state!=='running'&&H.cctx.state!=='closed'){try{H.cctx.resume()}catch(e){}}}}
+ try{if(H.cctx&&H.cctx.state!=='running')H.cctx.resume()}catch(e){}return H.cctx||JV.ctx}
+function attach(s){detach(true);H.stream=s;var ctx=capCtx(false);if(!ctx)return;try{if(ctx.state!=='running')ctx.resume()}catch(e){}
+ H.frames=0;H.zero=0;H.attachAt=Date.now();clearTimeout(H.chk);H.chk=setTimeout(selfCheck,2500);
+ H.rate=ctx.sampleRate;H.ctxUsed=ctx;H.src=ctx.createMediaStreamSource(s);H.proc=ctx.createScriptProcessor(2048,1,1);H.sink=ctx.createGain();H.sink.gain.value=0;
  H.src.connect(H.proc);H.proc.connect(H.sink);H.sink.connect(ctx.destination);H.proc.onaudioprocess=frame;
- s.getTracks().forEach(function(t){t.onended=function(){if(H.on&&H.stream===s){hl.textContent='Mic paused';setNote('The microphone was stopped by the system (screen lock or another app). Tap Hands-free to resume.',0);H.paused=true}}})}
+ s.getTracks().forEach(function(t){t.onmute=function(){if(H.on&&H.stream===s){hl.textContent='Mic paused'}};t.onunmute=function(){if(H.on&&H.stream===s)ui()};t.onended=function(){if(H.on&&H.stream===s){hl.textContent='Mic paused';setNote('The microphone was stopped by the system (screen lock or another app). Tap Hands-free to resume.',0);H.paused=true}}})}
+function selfCheck(){if(!H.on||!H.stream)return;var c=H.ctxUsed;
+ if(!H.frames){try{c&&c.resume()}catch(e){}hl.textContent='Tap to start';H.paused=true;setNote('iOS hasn\u2019t started the microphone audio yet. Tap Hands-free once more to start listening.',0);return}
+ if(H.zero>=H.frames-1&&!H.rebuilt){H.rebuilt=true;var tr=H.stream.getAudioTracks()[0],sr=0;try{sr=(tr.getSettings()||{}).sampleRate||0}catch(e){}
+  var st=H.stream;H.stream=null;detach(true);capCtx(true,sr||undefined);attach(st);return}
+ if(H.zero>=H.frames-1){setNote('The microphone is on but the audio is silent. Turn Hands-free off and on again; if it stays silent, close the tab and reopen the link in Safari.',0)}}
 function detach(keep){try{H.proc&&(H.proc.onaudioprocess=null,H.proc.disconnect());H.src&&H.src.disconnect();H.sink&&H.sink.disconnect()}catch(e){}H.proc=H.src=H.sink=null;
  if(H.stream){H.stream.getTracks().forEach(function(t){t.onended=null;try{t.stop()}catch(e){}});H.stream=null}H.inSeg=false;H.seg=[];H.pre=[];if(!keep){}}
-function hfStop(){H.on=false;JV.hfOn=false;detach();session('playback');LS('jv_hf','0');ui();setNote('Hands-free is off.',2500)}
+function hfStop(){H.on=false;JV.hfOn=false;detach();clearTimeout(H.chk);try{H.cctx&&H.cctx.suspend()}catch(e){}session('playback');LS('jv_hf','0');ui();setNote('Hands-free is off.',2500)}
 hb.addEventListener('click',function(e){e.stopPropagation();if(H.on&&!H.paused)hfStop();else{if(H.paused){H.paused=false;H.on=false}hfStart()}});
 /* energy VAD: adaptive noise floor; a segment starts after ~0.13 s above threshold, ends after 0.8 s below it, is capped at 10 s */
-function frame(ev){if(!H.on)return;var x=ev.inputBuffer.getChannelData(0),n=x.length,sum=0;for(var i=0;i<n;i++)sum+=x[i]*x[i];var rms=Math.sqrt(sum/n),dt=n/H.rate;
+function frame(ev){if(!H.on)return;var x=ev.inputBuffer.getChannelData(0),n=x.length,sum=0;for(var i=0;i<n;i++)sum+=x[i]*x[i];var rms=Math.sqrt(sum/n),dt=n/H.rate;H.frames++;if(rms<1e-7)H.zero++;
  var talking=T().speaking&&T().speaking();
  if(talking){H.quietUntil=Date.now()+700;if(H.inSeg){H.inSeg=false;H.seg=[];ui()}H.pre=[];H.sp=0;return}    /* half-duplex: never record JARVIS's own voice */
  if(Date.now()<H.quietUntil){return}
@@ -76,22 +89,31 @@ function wav(chunks){var n=0;chunks.forEach(function(c){n+=c.length});var all=ne
  w(0,'RIFF');v.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,m*2,true);
  for(var j=0,p=44;j<m;j++,p+=2){var s=0;for(var k=0;k<ratio;k++)s+=all[j*ratio+k];s/=ratio;s=Math.max(-1,Math.min(1,s));v.setInt16(p,s<0?s*0x8000:s*0x7fff,true)}
  return new Blob([b],{type:'audio/wav'})}
-function upload(seg){var fu=Date.now()<H.fuUntil?1:0,blob=wav(seg);H.segN++;H.inflight++;if(fu)H.fuUntil=Date.now()+FU_MS;   /* still talking inside the window: keep it open */
+/* box link state: from the callouts poll and every answer poll (relay says box.up). When the box is unreachable the page says so,
+   keeps the microphone open but sends nothing, and starts answering again by itself once the box is back. */
+var BOX={up:true,at:0,relay:true};
+function boxState(up,relay){var was=BOX.up&&BOX.relay;BOX.up=up!==false;if(relay!=null)BOX.relay=relay;BOX.at=Date.now();var now=BOX.up&&BOX.relay;
+ if(was&&!now&&(H.on||H.inflight)){setNote(!BOX.relay?'Can\u2019t reach JARVIS\u2019s server right now. Reconnecting\u2026 Hands-free stays on and picks up again by itself.':'JARVIS\u2019s desk computer is offline right now, so I can\u2019t answer yet. Hands-free stays on and I\u2019ll pick up again as soon as it\u2019s back.',0);if(T().status)T().status('Reconnecting, sir\u2026',!BOX.relay?'Can\u2019t reach the server.':'The desk computer is offline. I\u2019ll be right back.')}
+ if(!was&&now&&(H.on||H.inflight)){setNote('JARVIS is back online.'+(H.on?' Say \u201cJARVIS\u201d.':''),4000)}ui()}
+JV.box=function(){return{up:BOX.up,relay:BOX.relay,at:BOX.at}};
+function upload(seg){if(!(BOX.up&&BOX.relay)&&Date.now()-BOX.at<30000){setNote('Still offline, sir; not sending that. I\u2019ll pick up again as soon as JARVIS is back.',5000);return}
+ var fu=Date.now()<H.fuUntil?1:0,blob=wav(seg);H.segN++;H.inflight++;if(fu)H.fuUntil=Date.now()+FU_MS;   /* still talking inside the window: keep it open */
  fetch('ask-audio?hf=1&fu='+fu,{method:'POST',headers:{'Content-Type':'audio/wav'},body:blob}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
-  .then(function(x){if(!x.ok||!x.j.id){H.inflight--;return}watch(x.j.id,0,Date.now())}).catch(function(){H.inflight--})}
+  .then(function(x){boxState(BOX.up,true);if(!x.ok||!x.j.id){H.inflight--;if(x.j&&x.j.error)setNote(String(x.j.error).slice(0,160),5000);return}watch(x.j.id,0,Date.now())}).catch(function(){H.inflight--;boxState(BOX.up,false)})}
 /* follow a segment only until the box decides: ignored (no wake word) / wake (just "JARVIS") / heard (a question) */
-function watch(id,v,t0){if(Date.now()-t0>30000){H.inflight--;return}
+function watch(id,v,t0){if(Date.now()-t0>30000){H.inflight--;setNote('That one didn\u2019t get an answer in time (JARVIS\u2019s link was down). Say it again, sir.',6000);return}
  fetch('ask/'+id+'?v='+v+'&p=0&wait=15',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
   if(!j){setTimeout(function(){watch(id,v,t0)},1000);return}
+  if(j.box)boxState(j.box.up,true);
   if(j.same||j.stage==='queued'){watch(id,j.ver||v,t0);return}
   H.inflight--;
   if(j.stage==='ignored')return;
   if(j.stage==='error'){return}
   if(j.stage==='wake'){if(T().cue)T().cue();H.quietUntil=Date.now()+900;H.fuUntil=Date.now()+FU_MS;if(T().status)T().status('Yes, sir?','I\u2019m listening. Go ahead.');ui();return}
-  if(j.wake&&T().cue){T().cue();H.quietUntil=Date.now()+900}H.fuUntil=Date.now()+FU_MS;ui();if(T().follow)T().follow(id)}).catch(function(){setTimeout(function(){watch(id,v,t0)},1500)})}
+  if(j.wake&&T().cue){T().cue();H.quietUntil=Date.now()+900}H.fuUntil=Date.now()+FU_MS;ui();if(T().follow)T().follow(id)}).catch(function(){boxState(BOX.up,false);setTimeout(function(){watch(id,v,t0)},1500)})}
 JV.onAnswerDone=function(){if(H.on){H.fuUntil=Date.now()+FU_MS;H.quietUntil=Date.now()+600;ui()}};
 document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'||!H.on)return;
- try{if(JV.ctx&&JV.ctx.state!=='running')JV.ctx.resume()}catch(e){}
+ try{if(JV.ctx&&JV.ctx.state!=='running')JV.ctx.resume()}catch(e){}try{if(H.cctx&&H.cctx.state!=='running')H.cctx.resume()}catch(e){}
  var live=H.stream&&H.stream.getTracks().some(function(t){return t.readyState==='live'});
  if(!live){hl.textContent='Resuming\u2026';var p;try{p=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){p=Promise.reject(e)}
   session('play-and-record');p.then(function(s){H.paused=false;attach(s);ui();setNote('Hands-free resumed.',2500)}).catch(function(){H.paused=true;hl.textContent='Tap to resume';setNote('iOS stopped the microphone while the page was hidden. Tap Hands-free to resume.',0)})}});
@@ -105,7 +127,7 @@ function qui(){var sl=document.getElementById('jvhfqs');if(sl)sl.style.display=q
 qb.addEventListener('click',function(e){e.stopPropagation();if(JV.audioInit)JV.audioInit();quiet=!quiet;LS('jv_quiet',quiet?'1':'0');qui();if(quiet)queue=[];setNote(quiet?'Quiet mode: no spoken callouts.':'Callouts on: I\u2019ll speak up for fills, stops, the daily goal, big give-backs and big market moves.',4000)});
 function cpoll(){if(document.visibilityState!=='visible'){setTimeout(cpoll,3000);return}
  fetch('callouts?pid='+pid+'&quiet='+(quiet?1:0)+(seq>=0?'&since='+seq+'&wait=20':''),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
-  if(j){if(seq>=0&&j.items)j.items.forEach(function(c){if(!quiet)queue.push(c)});seq=j.seq}setTimeout(cpoll,j?100:5000)}).catch(function(){setTimeout(cpoll,5000)})}
+  if(j){if(j.box)boxState(j.box.up,true);if(seq>=0&&j.items)j.items.forEach(function(c){if(!quiet)queue.push(c)});seq=j.seq}setTimeout(cpoll,!j?5000:(j.box&&!j.box.up)?4000:100)}).catch(function(){boxState(BOX.up,false);setTimeout(cpoll,4000)})}
 setInterval(function(){if(!queue.length)return;var c=queue[0];if(Date.now()-c.ts>90000||quiet){queue.shift();return}
  if(T().speaking&&T().speaking())return;if(H.inSeg)return;
  if(T().callout&&T().callout(c.mp3,c.text))queue.shift()},700);
