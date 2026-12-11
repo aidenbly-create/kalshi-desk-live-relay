@@ -131,7 +131,7 @@ function attach(server) {
         if (callouts.some((c) => c.id === String(a.id))) return send(res, 200, { ok: true, dup: true });
         const c = { seq: ++cseq, id: String(a.id || cseq).slice(0, 80), kind: String(a.kind || '').slice(0, 20), text: a.text.slice(0, 300), mp3: typeof a.mp3 === 'string' ? a.mp3 : '', dur: +a.dur || 0, ts: Date.now() };
         callouts.push(c); callouts = callouts.slice(-20); send(res, 200, { ok: true, seq: c.seq });
-        const w = cwaiters; cwaiters = []; for (const x of w) { clearTimeout(x.t); send(x.res, 200, { seq: cseq, items: callouts.filter((k) => k.seq > x.since) }); } });
+        const w = cwaiters; cwaiters = []; for (const x of w) { clearTimeout(x.t); send(x.res, 200, { seq: cseq, items: callouts.filter((k) => k.seq > x.since), box: boxInfo() }); } });
       return true; }
     if (req.method === 'GET' && p === '/callout-status') {
       if (!SECRET || !same(req.headers['x-push-secret'] || '', SECRET)) return send(res, 404, 'not found'), true;
@@ -141,11 +141,11 @@ function attach(server) {
       gc(); const pid = String(qs.get('pid') || '').replace(/[^a-z0-9]/gi, '').slice(0, 24); const quiet = qs.get('quiet') === '1';
       if (pid) { viewers.set(pid, { t: Date.now(), quiet }); if (viewers.size > 200) viewers.delete(viewers.keys().next().value); }
       const since = qs.has('since') ? +qs.get('since') : -1;
-      if (since < 0) return send(res, 200, { seq: cseq, items: [] }), true;          // first poll: no backlog, only what is said while the page is open
+      if (since < 0 || since > cseq) return send(res, 200, { seq: cseq, items: [], box: boxInfo() }), true;   // first poll (or the relay restarted and seq went back): no backlog          // first poll: no backlog, only what is said while the page is open
       const items = callouts.filter((c) => c.seq > since && Date.now() - c.ts < 180e3);
       const wait = Math.min(20, Math.max(0, +qs.get('wait') || 0)) * 1000;
-      if (items.length || !wait) return send(res, 200, { seq: cseq, items }), true;
-      const w = { res, since, t: setTimeout(() => { cwaiters = cwaiters.filter((x) => x !== w); if (pid && viewers.has(pid)) viewers.get(pid).t = Date.now(); send(res, 200, { seq: cseq, items: [] }); }, wait) };
+      if (items.length || !wait || !boxUp()) return send(res, 200, { seq: cseq, items, box: boxInfo() }), true;   // box down: answer at once so the page can say so
+      const w = { res, since, t: setTimeout(() => { cwaiters = cwaiters.filter((x) => x !== w); if (pid && viewers.has(pid)) viewers.get(pid).t = Date.now(); send(res, 200, { seq: cseq, items: [], box: boxInfo() }); }, wait) };
       cwaiters.push(w); req.on('close', () => { cwaiters = cwaiters.filter((x) => x !== w); clearTimeout(w.t); }); return true; }
     return false;
   }

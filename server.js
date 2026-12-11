@@ -250,3 +250,9 @@ require('./options').attach(server); // 0DTE options paper desk page, see option
 require('./feeds').attach(server); // r3 / ss / trades / team / master / tournament snapshot feeds, see feeds.js
 require('./ask').attach(server); // talk-to-JARVIS question/answer relay, see ask.js
 server.listen(PORT, '0.0.0.0', () => log('relay listening on ' + PORT));
+// keep-warm (2026-12-10): Render's free plan spins the service down after 15 min with no inbound traffic. At 22:32 ET the box was frozen
+// (no pushes) and nobody had the page open, so the relay was stopped and came back empty at 22:45 when AJ opened it. A request through the
+// public URL every 10 min keeps it up (one free service = ~744 h/month, inside the 750 free hours), so the last snapshot stays in memory.
+if (process.env.RENDER_EXTERNAL_URL) setInterval(() => {
+  try { require('https').get(process.env.RENDER_EXTERNAL_URL + '/healthz', (r) => r.resume()).on('error', () => {}); } catch (_) {}
+}, 10 * 60 * 1000).unref();
